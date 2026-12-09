@@ -241,3 +241,33 @@ export async function excluirEntrega(id: string) {
   await supabase.from("entregas").delete().eq("id", id);
   if (entrega) revalidarCliente(entrega.cliente_id as string);
 }
+
+// ------------------------------------------------------------ Tarefas de produção
+export async function criarTarefa(_: Estado, f: FormData): Promise<Estado> {
+  await exigirEquipe();
+  const post_id = txt(f, "post_id");
+  const cliente_id = txt(f, "cliente_id");
+  const etapa = txt(f, "etapa");
+  if (!post_id || !cliente_id || !etapa) return { erro: "Escolha a etapa." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("tarefas").insert({ post_id, etapa, responsavel_id: txt(f, "responsavel_id"), prazo: txt(f, "prazo") });
+  if (error) return { erro: "Não foi possível criar a tarefa." };
+  revalidarCliente(cliente_id);
+  return { ok: "Tarefa criada." };
+}
+
+export async function alternarTarefa(id: string, concluida: boolean) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  await supabase.from("tarefas").update({ concluida_em: concluida ? new Date().toISOString() : null }).eq("id", id);
+  revalidatePath("/hoje");
+  revalidatePath("/clientes", "layout");
+}
+
+export async function excluirTarefa(id: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  await supabase.from("tarefas").delete().eq("id", id);
+  revalidatePath("/clientes", "layout");
+  revalidatePath("/hoje");
+}

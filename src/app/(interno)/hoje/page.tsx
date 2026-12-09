@@ -3,9 +3,10 @@ import Link from "next/link";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarEquipe } from "@/lib/dados";
-import { diasAPartirDeAgoraIso, fimDeHojeIso, hojeIsoData, hojePorExtenso, formatarData, TIPOS_ATIVIDADE } from "@/lib/rotulos";
-import type { TipoAtividade } from "@/lib/tipos";
+import { diasAPartirDeAgoraIso, ETAPAS_PRODUCAO, fimDeHojeIso, hojeIsoData, hojePorExtenso, formatarData, TIPOS_ATIVIDADE } from "@/lib/rotulos";
+import type { EtapaProducao, TipoAtividade } from "@/lib/tipos";
 import { BotaoConcluir } from "./BotaoConcluir";
+import { CheckTarefa } from "./CheckTarefa";
 
 export const metadata: Metadata = { title: "Hoje" };
 
@@ -35,7 +36,15 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
     .order("data_prevista");
   if (filtro !== "todos") q = q.eq("responsavel_id", filtro);
   // Todas as consultas em paralelo
-  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe, { data: vencidas }] = await Promise.all([
+  let qTarefas = supabase
+    .from("tarefas")
+    .select("id, etapa, prazo, responsavel_id, post:posts!tarefas_post_id_fkey(id, titulo, cliente_id, cliente:clientes!posts_cliente_id_fkey(nome))")
+    .is("concluida_em", null)
+    .order("prazo", { ascending: true, nullsFirst: false })
+    .limit(50);
+  if (filtro !== "todos") qTarefas = qTarefas.eq("responsavel_id", filtro);
+
+  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe, { data: vencidas }, { data: tarefasData }] = await Promise.all([
     q,
     supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
     supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
@@ -46,7 +55,11 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
       .eq("status", "aguardando_aprovacao")
       .lt("prazo_aprovacao", hojeIsoData())
       .order("prazo_aprovacao"),
+    qTarefas,
   ]);
+  type LinhaTarefa = { id: string; etapa: EtapaProducao; prazo: string | null; responsavel_id: string | null; post: { id: string; titulo: string; cliente_id: string; cliente: { nome: string } | null } | null };
+  const tarefas = (tarefasData ?? []) as unknown as LinhaTarefa[];
+  const hojeData = hojeIsoData();
   const itens = (data ?? []) as unknown as Item[];
 
   const agora = diasAPartirDeAgoraIso(0);
@@ -93,6 +106,31 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
           </ul>
         </section>
       )}
+
+      <section className="mb-6">
+        <h2 className="mb-2 text-sm font-extrabold tracking-wide text-cinza uppercase">Tarefas de produção</h2>
+        {tarefas.length === 0 ? (
+          <p className="text-sm text-cinza">Nenhuma tarefa aberta.</p>
+        ) : (
+          <ul className="divide-y divide-linha overflow-hidden rounded-2xl border border-linha bg-white">
+            {tarefas.map((t) => (
+              <li key={t.id} className="flex items-center gap-3 px-4 py-3">
+                <CheckTarefa id={t.id} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">
+                    {ETAPAS_PRODUCAO[t.etapa]}: {t.post ? <Link className="hover:underline" href={`/clientes/${t.post.cliente_id}/posts/${t.post.id}`}>{t.post.titulo}</Link> : "—"}
+                  </p>
+                  <p className="text-sm text-cinza">
+                    {t.post?.cliente?.nome}
+                    {t.prazo && <span className={t.prazo < hojeData ? "font-bold text-vermelho" : ""}> · prazo {formatarData(t.prazo)}</span>}
+                    {t.responsavel_id && nomes[t.responsavel_id] ? ` · ${nomes[t.responsavel_id]}` : ""}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
 
       <Lista titulo="Atrasados" itens={atrasados} nomes={nomes} vazio="Nada atrasado." alerta />
       <Lista titulo="Hoje" itens={hoje} nomes={nomes} vazio="Nenhum follow-up para hoje." />

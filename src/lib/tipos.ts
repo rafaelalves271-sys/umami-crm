@@ -154,3 +154,14 @@ export type Entrega = {
   created_at: string;
   arquivos: ArquivoEntrega[];
 };
+
+export type EtapaProducao = "roteiro" | "captacao" | "edicao" | "design" | "legenda" | "publicacao";
+
+export type Tarefa = {
+  id: string;
+  post_id: string;
+  etapa: EtapaProducao;
+  responsavel_id: string | null;
+  prazo: string | null;
+  concluida_em: string | null;
+};

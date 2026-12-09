@@ -1,4 +1,4 @@
-import type { EtapaFunil, FormatoPost, OrigemLead, StatusCliente, StatusPost, StatusSolicitacao, TipoAtividade, TipoRestaurante } from "./tipos";
+import type { EtapaFunil, EtapaProducao, FormatoPost, OrigemLead, StatusCliente, StatusPost, StatusSolicitacao, TipoAtividade, TipoRestaurante } from "./tipos";
 
 export const ETAPAS: { id: EtapaFunil; nome: string }[] = [
   { id: "lead_novo", nome: "Lead novo" },
@@ -137,3 +137,12 @@ export function hojeIsoData() {
 export function ehVideo(path: string) {
   return /\.(mp4|mov|webm|m4v)$/i.test(path);
 }
+
+export const ETAPAS_PRODUCAO: Record<EtapaProducao, string> = {
+  roteiro: "Roteiro",
+  captacao: "Captação",
+  edicao: "Edição",
+  design: "Design",
+  legenda: "Legenda",
+  publicacao: "Publicação",
+};

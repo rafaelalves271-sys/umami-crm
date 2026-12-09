@@ -5,12 +5,14 @@ import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { linksAssinados } from "@/lib/arquivos";
 import { FORMATOS, STATUS_POST, formatarData } from "@/lib/rotulos";
-import type { Post, VersaoArte } from "@/lib/tipos";
+import type { Post, Tarefa, VersaoArte } from "@/lib/tipos";
+import { listarEquipe } from "@/lib/dados";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { EnviarArquivo } from "@/components/EnviarArquivo";
 import { VisualizarArte } from "@/components/VisualizarArte";
 import { atualizarPost, registrarVersao } from "../../../../conteudo-actions";
 import { BotaoExcluirPost } from "./BotaoExcluirPost";
+import { Tarefas } from "./Tarefas";
 
 export const metadata: Metadata = { title: "Post" };
 
@@ -18,10 +20,12 @@ export default async function PostInterno({ params }: PageProps<"/clientes/[id]/
   await exigirEquipe();
   const { id, postId } = await params;
   const supabase = await createClient();
-  const [{ data: post }, { data: versoesData }, { data: cliente }] = await Promise.all([
+  const [{ data: post }, { data: versoesData }, { data: cliente }, { data: tarefas }, equipe] = await Promise.all([
     supabase.from("posts").select("*").eq("id", postId).eq("cliente_id", id).maybeSingle(),
     supabase.from("versoes_arte").select("*").eq("post_id", postId).order("numero", { ascending: false }),
     supabase.from("clientes").select("nome").eq("id", id).maybeSingle(),
+    supabase.from("tarefas").select("*").eq("post_id", postId).order("created_at"),
+    listarEquipe(),
   ]);
   if (!post || !cliente) notFound();
   const p = post as Post;
@@ -78,7 +82,9 @@ export default async function PostInterno({ params }: PageProps<"/clientes/[id]/
           )}
         </section>
 
-        <aside className="cartao h-fit p-4">
+        <aside className="h-fit space-y-4">
+          <Tarefas tarefas={(tarefas ?? []) as Tarefa[]} postId={p.id} clienteId={id} equipe={equipe} />
+          <div className="cartao p-4">
           <FormAcao acao={atualizarPost} limparAoSalvar={false}>
             <input type="hidden" name="id" value={p.id} />
             <input type="hidden" name="cliente_id" value={id} />
@@ -96,6 +102,7 @@ export default async function PostInterno({ params }: PageProps<"/clientes/[id]/
           </FormAcao>
           <div className="mt-4 border-t border-linha pt-3">
             <BotaoExcluirPost id={p.id} clienteId={id} titulo={p.titulo} />
+          </div>
           </div>
         </aside>
       </div>

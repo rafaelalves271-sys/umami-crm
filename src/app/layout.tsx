@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 
@@ -8,8 +8,16 @@ const nunito = Nunito({
 });
 
 export const metadata: Metadata = {
-  title: { default: "Umami CRM", template: "%s · Umami CRM" },
+  title: { default: "Umami", template: "%s · Umami" },
   description: "CRM e área do cliente da Umami Estúdio Criativo",
+  appleWebApp: { capable: true, title: "Umami", statusBarStyle: "black-translucent" },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#1e1d1b",
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

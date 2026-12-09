@@ -34,3 +34,16 @@ export function modeloEmail(titulo: string, texto: string, botao: { rotulo: stri
     <a href="${esc(botao.url)}" style="display:inline-block;background:#a5231b;color:#f3ede2;text-decoration:none;font-weight:700;padding:12px 22px;border-radius:999px">${esc(botao.rotulo)}</a>
   </div></div>`;
 }
+
+/** E-mails da equipe que deve saber de algo deste cliente: o responsável e os administradores. */
+export async function emailsDaEquipe(clienteId: string) {
+  const { createAdminClient } = await import("./supabase/server");
+  const admin = createAdminClient();
+  const { data: cliente } = await admin.from("clientes").select("nome, responsavel_id").eq("id", clienteId).single();
+  const { data: pessoas } = await admin.from("profiles").select("id, email, perfil").in("perfil", ["admin", "equipe"]);
+  const emails = (pessoas ?? [])
+    .filter((p) => p.perfil === "admin" || p.id === cliente?.responsavel_id)
+    .map((p) => p.email as string)
+    .filter(Boolean);
+  return { nomeCliente: (cliente?.nome as string) ?? "Cliente", emails: [...new Set(emails)] };
+}

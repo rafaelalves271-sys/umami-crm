@@ -176,7 +176,7 @@ export async function AbaEntregas({ clienteId }: { clienteId: string }) {
           </div>
           <Campo nome="link_externo" rotulo="Link da pasta no Google Drive" tipo="url" placeholder="https://drive.google.com/..." />
         </FormAcao>
-        <p className="mt-3 text-xs text-cinza">No Drive, deixe a pasta em "Qualquer pessoa com o link pode ver" para o cliente abrir sem pedir acesso. Arquivos pequenos também podem ser enviados direto no CRM, dentro da entrega.</p>
+        <p className="mt-3 text-xs text-cinza">No Drive, deixe a pasta em “Qualquer pessoa com o link pode ver” para o cliente abrir sem pedir acesso. Arquivos pequenos também podem ser enviados direto no CRM, dentro da entrega.</p>
       </aside>
     </div>
   );
