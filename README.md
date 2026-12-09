@@ -21,11 +21,8 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 1. Crie um projeto em [supabase.com](https://supabase.com) (região São Paulo, `sa-east-1`).
 2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): primeiro `20261209000000_schema_inicial.sql`, depois `20261209000001_permissoes_api.sql`.
 3. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**. Só o administrador cria contas.
-4. Em **Authentication > Email Templates > Reset Password**, troque o link por:
-   ```
-   {{ .SiteURL }}/auth/confirmar?token_hash={{ .TokenHash }}&type=recovery&next=/nova-senha
-   ```
-5. Em **Authentication > URL Configuration**, coloque o endereço do sistema em **Site URL** (por exemplo `https://app.seudominio.com.br`).
+4. Em **Authentication > URL Configuration**, coloque o endereço do sistema em **Site URL** (por exemplo `https://app.seudominio.com.br`) e adicione `https://app.seudominio.com.br/**` em **Redirect URLs**. O e-mail padrão de recuperação de senha já funciona com isso; o link volta para `/auth/confirmar`, que abre a tela de nova senha.
+5. Opcional: para e-mails com a marca da Umami e sem o limite de envio do Supabase, configure um SMTP próprio (por exemplo Resend) em **Authentication > Emails > SMTP Settings**.
 6. Crie o primeiro administrador: em **Authentication > Users > Add user**, informe e-mail e senha; depois rode no SQL Editor:
    ```sql
    update public.profiles set perfil = 'admin', nome = 'Seu nome' where email = 'seu@email.com';
