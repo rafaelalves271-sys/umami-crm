@@ -18,7 +18,7 @@ export default async function Calendario({ searchParams }: PageProps<"/calendari
   const supabase = await createClient();
   let q = supabase
     .from("posts")
-    .select("id, cliente_id, data_publicacao, formato, titulo, status, cliente:clientes(nome)")
+    .select("id, cliente_id, data_publicacao, formato, titulo, status, cliente:clientes!posts_cliente_id_fkey(nome)")
     .gte("data_publicacao", inicio)
     .lte("data_publicacao", fim)
     .order("data_publicacao");

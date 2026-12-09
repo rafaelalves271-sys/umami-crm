@@ -28,7 +28,7 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
   const semana = diasAPartirDeAgoraIso(7);
   let q = supabase
     .from("atividades")
-    .select("id, tipo, descricao, data_prevista, responsavel_id, lead:leads(id, restaurante), cliente:clientes(id, nome)")
+    .select("id, tipo, descricao, data_prevista, responsavel_id, lead:leads!atividades_lead_id_fkey(id, restaurante), cliente:clientes!atividades_cliente_id_fkey(id, nome)")
     .is("concluida_em", null)
     .not("data_prevista", "is", null)
     .lte("data_prevista", semana)
@@ -42,7 +42,7 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
     listarEquipe(),
     supabase
       .from("posts")
-      .select("id, titulo, prazo_aprovacao, cliente_id, cliente:clientes(nome)")
+      .select("id, titulo, prazo_aprovacao, cliente_id, cliente:clientes!posts_cliente_id_fkey(nome)")
       .eq("status", "aguardando_aprovacao")
       .lt("prazo_aprovacao", hojeIsoData())
       .order("prazo_aprovacao"),

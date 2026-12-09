@@ -14,7 +14,7 @@ export default async function Configuracoes() {
   const usuario = await exigirAdmin();
   const supabase = await createClient();
   const [{ data: perfis }, { data: clientes }] = await Promise.all([
-    supabase.from("profiles").select("id, nome, email, perfil, cliente_id, cliente:clientes(nome)").order("perfil").order("nome"),
+    supabase.from("profiles").select("id, nome, email, perfil, cliente_id, cliente:clientes!profiles_cliente_id_fkey(nome)").order("perfil").order("nome"),
     supabase.from("clientes").select("id, nome").eq("status", "ativo").order("nome"),
   ]);
 
