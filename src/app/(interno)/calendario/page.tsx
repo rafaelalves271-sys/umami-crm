@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { hojeIsoData, lerMes, limitesMes } from "@/lib/rotulos";
 import type { Post } from "@/lib/tipos";
 import { CalendarioMes, datasDoMes } from "@/components/CalendarioMes";
+import { Dialogo } from "@/components/Dialogo";
+import { FormNovoPost } from "../clientes/[id]/abas-conteudo";
 
 export const metadata: Metadata = { title: "Calendário de produção" };
 
@@ -34,7 +36,7 @@ export default async function Calendario({ searchParams }: PageProps<"/calendari
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold">Calendário de produção</h1>
-          <p className="text-sm text-cinza">Todos os posts de todos os clientes no mês. Para criar um post, abra a ficha do cliente.</p>
+          <p className="text-sm text-cinza">Todos os posts de todos os clientes no mês. Clique num post para enviar a arte.</p>
         </div>
         <form className="flex gap-2">
           <input type="hidden" name="mes" value={mes} />
@@ -44,6 +46,13 @@ export default async function Calendario({ searchParams }: PageProps<"/calendari
           </select>
           <button className="btn-secundario">Filtrar</button>
         </form>
+        <Dialogo botao="+ Novo post" titulo="Novo post">
+          {(clientes ?? []).length === 0 ? (
+            <p className="text-sm text-cinza">Cadastre um restaurante em Clientes antes de criar posts.</p>
+          ) : (
+            <FormNovoPost clientes={(clientes ?? []) as { id: string; nome: string }[]} clienteId={cliente || undefined} />
+          )}
+        </Dialogo>
       </div>
       <CalendarioMes
         mes={mes}

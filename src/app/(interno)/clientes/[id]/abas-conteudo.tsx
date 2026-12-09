@@ -10,10 +10,14 @@ import { BotoesEntrega, EnviarParaEntrega, RemoverArquivo } from "./AcoesEntrega
 import { FormRelatorio } from "./FormRelatorio";
 import { AcoesSolicitacao } from "./AcoesSolicitacao";
 
-export function FormNovoPost({ clienteId, data }: { clienteId: string; data?: string }) {
+export function FormNovoPost({ clienteId, data, clientes }: { clienteId?: string; data?: string; clientes?: { id: string; nome: string }[] }) {
   return (
     <FormAcao acao={criarPost} botao="Criar post" fecharDialogo>
-      <input type="hidden" name="cliente_id" value={clienteId} />
+      {clientes ? (
+        <Selecao nome="cliente_id" rotulo="Restaurante" opcoes={clientes} padrao={clienteId} vazio="Escolha o restaurante" />
+      ) : (
+        <input type="hidden" name="cliente_id" value={clienteId} />
+      )}
       <input type="hidden" name="abrir" value="1" />
       <Campo nome="titulo" rotulo="Título" obrigatorio placeholder="Reels do prato novo" />
       <div className="grid grid-cols-2 gap-3">
