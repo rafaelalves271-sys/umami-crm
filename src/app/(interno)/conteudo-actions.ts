@@ -164,3 +164,80 @@ export async function criarSolicitacaoInterna(_: Estado, f: FormData): Promise<E
   revalidarCliente(cliente_id);
   return { ok: "Solicitação registrada." };
 }
+
+// ------------------------------------------------------------ Entregas (fotos e vídeos finais)
+export async function criarEntrega(_: Estado, f: FormData): Promise<Estado> {
+  await exigirEquipe();
+  const cliente_id = txt(f, "cliente_id");
+  const titulo = txt(f, "titulo");
+  const link = txt(f, "link_externo");
+  if (!cliente_id || !titulo) return { erro: "Dê um título à entrega." };
+  if (!link) return { erro: "Cole o link da pasta no Google Drive." };
+  if (link && !/^https?:\/\//i.test(link)) return { erro: "O link precisa começar com https://" };
+  const supabase = await createClient();
+  const { error } = await supabase.from("entregas").insert({ cliente_id, titulo, descricao: txt(f, "descricao"), link_externo: link });
+  if (error) return { erro: "Não foi possível criar a entrega." };
+  revalidarCliente(cliente_id);
+  return { ok: "Entrega criada e já visível na área do cliente." };
+}
+
+export async function registrarArquivoEntrega(entregaId: string, caminho: string, info: { nome: string; tamanho: number; tipo: string }) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  const { data: entrega } = await supabase.from("entregas").select("cliente_id").eq("id", entregaId).single();
+  if (!entrega || !caminho.startsWith(`${entrega.cliente_id}/`)) return { erro: "Arquivo inválido." };
+  const { error } = await supabase.from("entrega_arquivos").insert({
+    entrega_id: entregaId,
+    arquivo_path: caminho,
+    nome: info.nome.slice(0, 200),
+    tamanho: info.tamanho,
+    tipo: info.tipo || null,
+  });
+  if (error) return { erro: "Não foi possível registrar." };
+  revalidarCliente(entrega.cliente_id as string);
+  return { ok: "ok" };
+}
+
+export async function avisarEntrega(entregaId: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  const { data: entrega } = await supabase.from("entregas").select("cliente_id, titulo").eq("id", entregaId).single();
+  if (!entrega) return { erro: "Entrega não encontrada." };
+  const { data: logins } = await supabase.from("profiles").select("email").eq("cliente_id", entrega.cliente_id).eq("perfil", "cliente");
+  const emails = (logins ?? []).map((l) => l.email as string).filter(Boolean);
+  if (!process.env.RESEND_API_KEY) return { erro: "Avisos por e-mail ainda não estão ligados (falta a chave do Resend)." };
+  if (!emails.length) return { erro: "Este cliente não tem login na área do cliente." };
+  await enviarEmail({
+    para: emails,
+    assunto: `Material pronto: ${entrega.titulo}`,
+    html: modeloEmail("Seu material está pronto", `"${entrega.titulo}" já está disponível para baixar na sua área do cliente.`, {
+      rotulo: "Baixar arquivos",
+      url: `${urlDoSistema()}/portal/entregas`,
+    }),
+  });
+  await supabase.from("atividades").insert({ cliente_id: entrega.cliente_id, tipo: "email", descricao: `Aviso de entrega enviado: ${entrega.titulo}`, concluida_em: new Date().toISOString() });
+  return { ok: `Aviso enviado para ${emails.length} contato(s).` };
+}
+
+export async function excluirArquivoEntrega(id: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  const { data } = await supabase.from("entrega_arquivos").select("arquivo_path, entrega:entregas!entrega_arquivos_entrega_id_fkey(cliente_id)").eq("id", id).single();
+  if (!data) return;
+  await supabase.storage.from("entregas").remove([data.arquivo_path as string]);
+  await supabase.from("entrega_arquivos").delete().eq("id", id);
+  const entrega = data.entrega as unknown as { cliente_id: string } | null;
+  if (entrega) revalidarCliente(entrega.cliente_id);
+}
+
+export async function excluirEntrega(id: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  const [{ data: entrega }, { data: arquivos }] = await Promise.all([
+    supabase.from("entregas").select("cliente_id").eq("id", id).single(),
+    supabase.from("entrega_arquivos").select("arquivo_path").eq("entrega_id", id),
+  ]);
+  if (arquivos?.length) await supabase.storage.from("entregas").remove(arquivos.map((a) => a.arquivo_path as string));
+  await supabase.from("entregas").delete().eq("id", id);
+  if (entrega) revalidarCliente(entrega.cliente_id as string);
+}

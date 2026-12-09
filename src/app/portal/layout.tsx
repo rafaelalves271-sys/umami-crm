@@ -24,6 +24,7 @@ export default async function LayoutPortal({ children }: LayoutProps<"/portal">)
         <nav className="mx-auto flex max-w-5xl gap-1 overflow-x-auto px-4 pb-3">
           <NavLink href="/portal" exato>Início</NavLink>
           <NavLink href="/portal/calendario">Calendário</NavLink>
+          <NavLink href="/portal/entregas">Fotos e vídeos</NavLink>
           <NavLink href="/portal/relatorios">Relatórios</NavLink>
           <NavLink href="/portal/solicitacoes">Pedidos</NavLink>
         </nav>

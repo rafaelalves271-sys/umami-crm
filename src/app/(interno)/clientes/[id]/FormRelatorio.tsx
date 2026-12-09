@@ -22,7 +22,6 @@ export function FormRelatorio({ clienteId, mesPadrao }: { clienteId: string; mes
         pasta={`${clienteId}/${mes}`}
         aceitar="application/pdf"
         rotulo="Enviar PDF e publicar"
-        limiteMb={50}
         aoEnviar={async (caminho) => {
           const r = await registrarRelatorio(clienteId, mes, caminho, resumo);
           if (r?.ok) setResumo("");

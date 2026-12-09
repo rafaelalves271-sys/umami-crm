@@ -1,11 +1,12 @@
 import { createClient } from "@/lib/supabase/server";
-import { linksAssinados } from "@/lib/arquivos";
+import { formatarTamanho, linksAssinados } from "@/lib/arquivos";
 import { FORMATOS, STATUS_SOLICITACAO, deslocarMes, formatarData, hojeIsoData, limitesMes, nomeMes } from "@/lib/rotulos";
-import type { Post, Relatorio, Solicitacao } from "@/lib/tipos";
+import type { Entrega, Post, Relatorio, Solicitacao } from "@/lib/tipos";
 import { CalendarioMes, datasDoMes } from "@/components/CalendarioMes";
 import { Dialogo } from "@/components/Dialogo";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
-import { criarPost, criarSolicitacaoInterna } from "../../conteudo-actions";
+import { criarEntrega, criarPost, criarSolicitacaoInterna } from "../../conteudo-actions";
+import { BotoesEntrega, EnviarParaEntrega, RemoverArquivo } from "./AcoesEntrega";
 import { FormRelatorio } from "./FormRelatorio";
 import { AcoesSolicitacao } from "./AcoesSolicitacao";
 
@@ -118,6 +119,60 @@ export async function AbaSolicitacoes({ clienteId }: { clienteId: string }) {
             <textarea className="campo min-h-20" id="descricao-sol" name="descricao" />
           </div>
         </FormAcao>
+      </aside>
+    </div>
+  );
+}
+
+export async function AbaEntregas({ clienteId }: { clienteId: string }) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("entregas")
+    .select("*, arquivos:entrega_arquivos(*)")
+    .eq("cliente_id", clienteId)
+    .order("created_at", { ascending: false });
+  const entregas = (data ?? []) as Entrega[];
+  const links = await linksAssinados("entregas", entregas.flatMap((e) => e.arquivos.map((a) => a.arquivo_path)), true);
+
+  return (
+    <div className="grid gap-6 md:grid-cols-[1fr_320px]">
+      <div className="space-y-4">
+        {entregas.length === 0 && <p className="text-sm text-cinza">Nenhuma entrega ainda. Crie uma ao lado e envie as fotos e vídeos finais.</p>}
+        {entregas.map((e) => (
+          <section key={e.id} className="cartao space-y-3 p-4">
+            <div>
+              <p className="font-extrabold">{e.titulo}</p>
+              <p className="text-xs text-cinza">{formatarData(e.created_at, true)} · {e.arquivos.length} arquivo(s)</p>
+              {e.descricao && <p className="mt-1 text-sm whitespace-pre-line">{e.descricao}</p>}
+              {e.link_externo && <a className="mt-1 inline-block text-sm font-bold text-vermelho underline" href={e.link_externo} target="_blank" rel="noreferrer">Abrir no Google Drive</a>}
+            </div>
+            {e.arquivos.length > 0 && (
+              <ul className="divide-y divide-linha rounded-xl border border-linha text-sm">
+                {[...e.arquivos].sort((a, b) => a.nome.localeCompare(b.nome)).map((a) => (
+                  <li key={a.id} className="flex items-center justify-between gap-2 px-3 py-2">
+                    <a className="truncate hover:underline" href={links[a.arquivo_path]}>{a.nome}</a>
+                    <span className="flex shrink-0 items-center gap-3 text-xs text-cinza">{formatarTamanho(a.tamanho)}<RemoverArquivo id={a.id} nome={a.nome} /></span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <EnviarParaEntrega entregaId={e.id} clienteId={clienteId} />
+            <BotoesEntrega entregaId={e.id} titulo={e.titulo} />
+          </section>
+        ))}
+      </div>
+      <aside className="cartao h-fit p-4">
+        <h2 className="mb-2 text-sm font-extrabold">Nova entrega</h2>
+        <FormAcao acao={criarEntrega} botao="Criar entrega">
+          <input type="hidden" name="cliente_id" value={clienteId} />
+          <Campo nome="titulo" rotulo="Título" obrigatorio placeholder="Fotos do cardápio de verão" />
+          <div>
+            <label className="rotulo" htmlFor="descricao-ent">Descrição</label>
+            <textarea className="campo min-h-20" id="descricao-ent" name="descricao" />
+          </div>
+          <Campo nome="link_externo" rotulo="Link da pasta no Google Drive" tipo="url" placeholder="https://drive.google.com/..." />
+        </FormAcao>
+        <p className="mt-3 text-xs text-cinza">No Drive, deixe a pasta em "Qualquer pessoa com o link pode ver" para o cliente abrir sem pedir acesso. Arquivos pequenos também podem ser enviados direto no CRM, dentro da entrega.</p>
       </aside>
     </div>
   );

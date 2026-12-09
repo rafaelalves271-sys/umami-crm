@@ -134,3 +134,23 @@ export type Solicitacao = {
   created_at: string;
   updated_at: string;
 };
+
+export type ArquivoEntrega = {
+  id: string;
+  entrega_id: string;
+  arquivo_path: string;
+  nome: string;
+  tamanho: number | null;
+  tipo: string | null;
+  created_at: string;
+};
+
+export type Entrega = {
+  id: string;
+  cliente_id: string;
+  titulo: string;
+  descricao: string | null;
+  link_externo: string | null;
+  created_at: string;
+  arquivos: ArquivoEntrega[];
+};

@@ -10,13 +10,14 @@ import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
-import { AbaConteudo, AbaRelatorios, AbaSolicitacoes } from "./abas-conteudo";
+import { AbaConteudo, AbaEntregas, AbaRelatorios, AbaSolicitacoes } from "./abas-conteudo";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
 
 const ABAS = [
   { id: "historico", nome: "Linha do tempo" },
   { id: "conteudo", nome: "Calendário" },
+  { id: "entregas", nome: "Entregas" },
   { id: "relatorios", nome: "Relatórios" },
   { id: "solicitacoes", nome: "Solicitações" },
   { id: "dados", nome: "Dados" },
@@ -90,6 +91,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
       {aba === "contatos" && <AbaContatos clienteId={c.id} />}
       {aba === "contrato" && admin && <AbaContrato clienteId={c.id} />}
       {aba === "conteudo" && <AbaConteudo clienteId={c.id} mes={lerMes(sp.mes)} />}
+      {aba === "entregas" && <AbaEntregas clienteId={c.id} />}
       {aba === "relatorios" && <AbaRelatorios clienteId={c.id} />}
       {aba === "solicitacoes" && <AbaSolicitacoes clienteId={c.id} />}
     </div>
