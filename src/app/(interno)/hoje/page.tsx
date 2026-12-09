@@ -1,0 +1,126 @@
+import type { Metadata } from "next";
+import Link from "next/link";
+import { exigirEquipe } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { listarEquipe } from "@/lib/dados";
+import { diasAPartirDeAgoraIso, fimDeHojeIso, hojePorExtenso, formatarData, TIPOS_ATIVIDADE } from "@/lib/rotulos";
+import type { TipoAtividade } from "@/lib/tipos";
+import { BotaoConcluir } from "./BotaoConcluir";
+
+export const metadata: Metadata = { title: "Hoje" };
+
+type Item = {
+  id: string;
+  tipo: TipoAtividade;
+  descricao: string;
+  data_prevista: string;
+  responsavel_id: string | null;
+  lead: { id: string; restaurante: string } | null;
+  cliente: { id: string; nome: string } | null;
+};
+
+export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
+  const usuario = await exigirEquipe();
+  const { pessoa } = await searchParams;
+  const filtro = typeof pessoa === "string" ? pessoa : usuario.id;
+  const supabase = await createClient();
+  const equipe = await listarEquipe();
+
+  const semana = diasAPartirDeAgoraIso(7);
+  let q = supabase
+    .from("atividades")
+    .select("id, tipo, descricao, data_prevista, responsavel_id, lead:leads(id, restaurante), cliente:clientes(id, nome)")
+    .is("concluida_em", null)
+    .not("data_prevista", "is", null)
+    .lte("data_prevista", semana)
+    .order("data_prevista");
+  if (filtro !== "todos") q = q.eq("responsavel_id", filtro);
+  const { data } = await q;
+  const itens = (data ?? []) as unknown as Item[];
+
+  const agora = diasAPartirDeAgoraIso(0);
+  const fimHoje = fimDeHojeIso();
+  const atrasados = itens.filter((i) => i.data_prevista < agora && i.data_prevista.slice(0, 10) < fimHoje.slice(0, 10));
+  const hoje = itens.filter((i) => !atrasados.includes(i) && i.data_prevista <= fimHoje);
+  const proximos = itens.filter((i) => i.data_prevista > fimHoje);
+
+  const [{ count: solicitacoes }, { count: aprovacoes }] = await Promise.all([
+    supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
+    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
+  ]);
+
+  const nomes = Object.fromEntries(equipe.map((e) => [e.id, e.nome]));
+
+  return (
+    <div className="mx-auto max-w-4xl">
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-extrabold">Hoje</h1>
+          <p className="text-cinza">{hojePorExtenso()}</p>
+        </div>
+        <nav className="flex flex-wrap gap-2 text-sm">
+          {[{ id: usuario.id, nome: "Meus" }, ...equipe.filter((e) => e.id !== usuario.id), { id: "todos", nome: "Todos" }].map((p) => (
+            <Link key={p.id} href={`/hoje?pessoa=${p.id}`} className={`selo border ${filtro === p.id ? "border-preto bg-preto text-marfim" : "border-linha bg-white"}`}>
+              {p.nome}
+            </Link>
+          ))}
+        </nav>
+      </div>
+
+      <div className="mb-6 grid grid-cols-2 gap-3 md:grid-cols-4">
+        <Resumo numero={atrasados.length} rotulo="Atrasados" destaque={atrasados.length > 0} />
+        <Resumo numero={hoje.length} rotulo="Para hoje" />
+        <Resumo numero={aprovacoes ?? 0} rotulo="Artes aguardando cliente" />
+        <Resumo numero={solicitacoes ?? 0} rotulo="Solicitações abertas" />
+      </div>
+
+      <Lista titulo="Atrasados" itens={atrasados} nomes={nomes} vazio="Nada atrasado." alerta />
+      <Lista titulo="Hoje" itens={hoje} nomes={nomes} vazio="Nenhum follow-up para hoje." />
+      <Lista titulo="Próximos 7 dias" itens={proximos} nomes={nomes} vazio="Nada agendado para a semana." />
+    </div>
+  );
+}
+
+function Resumo({ numero, rotulo, destaque }: { numero: number; rotulo: string; destaque?: boolean }) {
+  return (
+    <div className={`cartao p-4 ${destaque ? "border-vermelho" : ""}`}>
+      <p className={`text-3xl font-extrabold ${destaque ? "text-vermelho" : ""}`}>{numero}</p>
+      <p className="text-sm text-cinza">{rotulo}</p>
+    </div>
+  );
+}
+
+function Lista({ titulo, itens, nomes, vazio, alerta }: { titulo: string; itens: Item[]; nomes: Record<string, string>; vazio: string; alerta?: boolean }) {
+  return (
+    <section className="mb-6">
+      <h2 className={`mb-2 text-sm font-extrabold tracking-wide uppercase ${alerta && itens.length ? "text-vermelho" : "text-cinza"}`}>{titulo}</h2>
+      {itens.length === 0 ? (
+        <p className="text-sm text-cinza">{vazio}</p>
+      ) : (
+        <ul className="divide-y divide-linha overflow-hidden rounded-2xl border border-linha bg-white">
+          {itens.map((i) => {
+            const alvo = i.cliente
+              ? { href: `/clientes/${i.cliente.id}?aba=historico`, nome: i.cliente.nome }
+              : i.lead
+                ? { href: `/funil?lead=${i.lead.id}`, nome: i.lead.restaurante }
+                : null;
+            return (
+              <li key={i.id} className="flex items-center gap-3 px-4 py-3">
+                <BotaoConcluir id={i.id} />
+                <div className="min-w-0 flex-1">
+                  <p className="font-bold">{i.descricao}</p>
+                  <p className="text-sm text-cinza">
+                    {alvo && <Link className="underline" href={alvo.href}>{alvo.nome}</Link>}
+                    {alvo && " · "}
+                    {TIPOS_ATIVIDADE[i.tipo]} · {formatarData(i.data_prevista, true)}
+                    {i.responsavel_id && nomes[i.responsavel_id] ? ` · ${nomes[i.responsavel_id]}` : ""}
+                  </p>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+}

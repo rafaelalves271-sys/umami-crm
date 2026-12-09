@@ -1,0 +1,274 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { exigirAdmin, exigirEquipe } from "@/lib/auth";
+import { createAdminClient, createClient } from "@/lib/supabase/server";
+import { localParaIso } from "@/lib/rotulos";
+import type { EtapaFunil } from "@/lib/tipos";
+
+export type Estado = { erro?: string; ok?: string } | undefined;
+
+const txt = (f: FormData, k: string) => {
+  const v = String(f.get(k) ?? "").trim();
+  return v === "" ? null : v;
+};
+const num = (f: FormData, k: string) => {
+  const v = txt(f, k);
+  if (v == null) return null;
+  const n = Number(v.replace(/\./g, "").replace(",", "."));
+  return Number.isFinite(n) ? n : null;
+};
+
+// ------------------------------------------------------------ Leads / funil
+export async function criarLead(_: Estado, f: FormData): Promise<Estado> {
+  const usuario = await exigirEquipe();
+  const restaurante = txt(f, "restaurante");
+  if (!restaurante) return { erro: "Informe o nome do restaurante." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("leads")
+    .insert({
+      restaurante,
+      contato_nome: txt(f, "contato_nome"),
+      whatsapp: txt(f, "whatsapp"),
+      email: txt(f, "email"),
+      cidade: txt(f, "cidade"),
+      valor_estimado: num(f, "valor_estimado"),
+      origem: txt(f, "origem") ?? "outro",
+      proximo_passo: txt(f, "proximo_passo"),
+      responsavel_id: txt(f, "responsavel_id") ?? usuario.id,
+    })
+    .select("id")
+    .single();
+  if (error) return { erro: "Não foi possível salvar o lead." };
+
+  const followup = localParaIso(String(f.get("data_followup") ?? ""));
+  if (followup) {
+    await supabase.from("atividades").insert({
+      lead_id: data.id,
+      tipo: "followup",
+      descricao: txt(f, "proximo_passo") ?? "Fazer contato",
+      data_prevista: followup,
+      responsavel_id: txt(f, "responsavel_id") ?? usuario.id,
+    });
+  }
+  revalidatePath("/funil");
+  revalidatePath("/hoje");
+  return { ok: "Lead criado." };
+}
+
+export async function moverLead(leadId: string, etapa: EtapaFunil, posicao: number, motivoPerda?: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  if (etapa === "fechado") {
+    const { error } = await supabase.rpc("converter_lead", { p_lead_id: leadId });
+    if (error) return { erro: "Não foi possível fechar o lead." };
+    await supabase.from("leads").update({ posicao }).eq("id", leadId);
+  } else {
+    const update: Record<string, unknown> = { etapa, posicao };
+    if (etapa === "perdido") update.motivo_perda = motivoPerda;
+    const { error } = await supabase.from("leads").update(update).eq("id", leadId);
+    if (error) return { erro: etapa === "perdido" ? "Informe o motivo da perda." : "Não foi possível mover o lead." };
+  }
+  revalidatePath("/funil");
+  revalidatePath("/clientes");
+  return { ok: "ok" };
+}
+
+export async function atualizarLead(_: Estado, f: FormData): Promise<Estado> {
+  await exigirEquipe();
+  const id = txt(f, "id");
+  if (!id) return { erro: "Lead inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("leads")
+    .update({
+      restaurante: txt(f, "restaurante") ?? undefined,
+      contato_nome: txt(f, "contato_nome"),
+      whatsapp: txt(f, "whatsapp"),
+      email: txt(f, "email"),
+      cidade: txt(f, "cidade"),
+      valor_estimado: num(f, "valor_estimado"),
+      origem: txt(f, "origem") ?? "outro",
+      proximo_passo: txt(f, "proximo_passo"),
+      responsavel_id: txt(f, "responsavel_id"),
+    })
+    .eq("id", id);
+  if (error) return { erro: "Não foi possível salvar." };
+  revalidatePath("/funil");
+  return { ok: "Lead atualizado." };
+}
+
+export async function excluirLead(id: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  await supabase.from("leads").delete().eq("id", id);
+  revalidatePath("/funil");
+}
+
+// ------------------------------------------------------------ Atividades / follow-ups
+export async function registrarAtividade(_: Estado, f: FormData): Promise<Estado> {
+  const usuario = await exigirEquipe();
+  const descricao = txt(f, "descricao");
+  if (!descricao) return { erro: "Descreva a atividade." };
+  const dataPrevista = localParaIso(String(f.get("data_prevista") ?? ""));
+  const tipo = txt(f, "tipo") ?? "nota";
+  if (tipo === "followup" && !dataPrevista) return { erro: "Informe a data do follow-up." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("atividades").insert({
+    lead_id: txt(f, "lead_id"),
+    cliente_id: txt(f, "cliente_id"),
+    tipo,
+    descricao,
+    data_prevista: dataPrevista,
+    concluida_em: dataPrevista ? null : new Date().toISOString(),
+    responsavel_id: txt(f, "responsavel_id") ?? usuario.id,
+  });
+  if (error) return { erro: "Não foi possível registrar." };
+  revalidatePath("/hoje");
+  revalidatePath("/funil");
+  const cliente = txt(f, "cliente_id");
+  if (cliente) revalidatePath(`/clientes/${cliente}`);
+  return { ok: dataPrevista ? "Follow-up agendado." : "Atividade registrada." };
+}
+
+export async function concluirFollowup(id: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  await supabase.from("atividades").update({ concluida_em: new Date().toISOString() }).eq("id", id);
+  revalidatePath("/hoje");
+  revalidatePath("/clientes", "layout");
+  revalidatePath("/funil");
+}
+
+// ------------------------------------------------------------ Clientes
+export async function criarCliente(_: Estado, f: FormData): Promise<Estado> {
+  const usuario = await exigirEquipe();
+  const nome = txt(f, "nome");
+  if (!nome) return { erro: "Informe o nome do restaurante." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("clientes")
+    .insert({
+      nome,
+      tipo: txt(f, "tipo") ?? "ambos",
+      cidade: txt(f, "cidade"),
+      instagram: txt(f, "instagram"),
+      responsavel_id: txt(f, "responsavel_id") ?? usuario.id,
+    })
+    .select("id")
+    .single();
+  if (error) return { erro: "Não foi possível criar o cliente." };
+  redirect(`/clientes/${data.id}`);
+}
+
+export async function atualizarCliente(_: Estado, f: FormData): Promise<Estado> {
+  await exigirEquipe();
+  const id = txt(f, "id");
+  if (!id) return { erro: "Cliente inválido." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("clientes")
+    .update({
+      nome: txt(f, "nome") ?? undefined,
+      tipo: txt(f, "tipo") ?? "ambos",
+      cidade: txt(f, "cidade"),
+      instagram: txt(f, "instagram"),
+      ifood: txt(f, "ifood"),
+      site: txt(f, "site"),
+      status: txt(f, "status") ?? "ativo",
+      responsavel_id: txt(f, "responsavel_id"),
+      observacoes: txt(f, "observacoes"),
+    })
+    .eq("id", id);
+  if (error) return { erro: "Não foi possível salvar." };
+  revalidatePath(`/clientes/${id}`);
+  revalidatePath("/clientes");
+  return { ok: "Dados salvos." };
+}
+
+export async function salvarContato(_: Estado, f: FormData): Promise<Estado> {
+  await exigirEquipe();
+  const cliente_id = txt(f, "cliente_id");
+  const nome = txt(f, "nome");
+  if (!cliente_id || !nome) return { erro: "Informe o nome do contato." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("contatos").insert({
+    cliente_id,
+    nome,
+    cargo: txt(f, "cargo"),
+    whatsapp: txt(f, "whatsapp"),
+    email: txt(f, "email"),
+  });
+  if (error) return { erro: "Não foi possível salvar o contato." };
+  revalidatePath(`/clientes/${cliente_id}`);
+  return { ok: "Contato adicionado." };
+}
+
+export async function excluirContato(id: string, clienteId: string) {
+  await exigirEquipe();
+  const supabase = await createClient();
+  await supabase.from("contatos").delete().eq("id", id);
+  revalidatePath(`/clientes/${clienteId}`);
+}
+
+export async function salvarContrato(_: Estado, f: FormData): Promise<Estado> {
+  await exigirAdmin();
+  const cliente_id = txt(f, "cliente_id");
+  const pacote = txt(f, "pacote");
+  if (!cliente_id || !pacote) return { erro: "Informe o pacote." };
+  const supabase = await createClient();
+  const dados = {
+    cliente_id,
+    pacote,
+    valor_mensal: num(f, "valor_mensal") ?? 0,
+    inicio: txt(f, "inicio") ?? new Date().toISOString().slice(0, 10),
+    renovacao: txt(f, "renovacao"),
+    ativo: f.get("ativo") === "on",
+  };
+  const id = txt(f, "id");
+  const { error } = id
+    ? await supabase.from("contratos").update(dados).eq("id", id)
+    : await supabase.from("contratos").insert(dados);
+  if (error) return { erro: "Não foi possível salvar o contrato." };
+  revalidatePath(`/clientes/${cliente_id}`);
+  return { ok: "Contrato salvo." };
+}
+
+// ------------------------------------------------------------ Usuários (admin)
+export async function criarUsuario(_: Estado, f: FormData): Promise<Estado> {
+  await exigirAdmin();
+  const email = txt(f, "email");
+  const nome = txt(f, "nome") ?? "";
+  const perfil = txt(f, "perfil");
+  const cliente_id = txt(f, "cliente_id");
+  const senha = String(f.get("senha") ?? "");
+  if (!email || !perfil) return { erro: "Informe e-mail e perfil." };
+  if (!["admin", "equipe", "cliente"].includes(perfil)) return { erro: "Perfil inválido." };
+  if (perfil === "cliente" && !cliente_id) return { erro: "Escolha o restaurante deste login." };
+  if (senha.length < 8) return { erro: "A senha provisória precisa ter pelo menos 8 caracteres." };
+
+  const admin = createAdminClient();
+  const { error } = await admin.auth.admin.createUser({
+    email,
+    password: senha,
+    email_confirm: true,
+    user_metadata: { nome },
+    app_metadata: { nome, perfil, cliente_id: perfil === "cliente" ? cliente_id : null },
+  });
+  if (error) {
+    return { erro: error.message.includes("already") ? "Já existe um usuário com este e-mail." : "Não foi possível criar o usuário." };
+  }
+  revalidatePath("/configuracoes");
+  return { ok: `Usuário criado. Envie a senha provisória para ${email}; ela pode ser trocada em "Esqueci minha senha".` };
+}
+
+export async function removerUsuario(id: string) {
+  const usuario = await exigirAdmin();
+  if (id === usuario.id) return;
+  const admin = createAdminClient();
+  await admin.auth.admin.deleteUser(id);
+  revalidatePath("/configuracoes");
+}

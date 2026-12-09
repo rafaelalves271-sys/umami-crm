@@ -1,26 +1,52 @@
 @import "tailwindcss";
 
+/* Identidade visual Umami Estúdio Criativo */
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --marfim: #f3ede2;
+  --marfim-escuro: #e8dfcf;
+  --preto: #1e1d1b;
+  --vermelho: #a5231b;
+  --vermelho-escuro: #861b14;
+  --verde: #72816a;
+  --cinza: #6b675f;
+  --linha: #ddd3c2;
 }
 
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  --color-marfim: var(--marfim);
+  --color-marfim-escuro: var(--marfim-escuro);
+  --color-preto: var(--preto);
+  --color-vermelho: var(--vermelho);
+  --color-vermelho-escuro: var(--vermelho-escuro);
+  --color-verde: var(--verde);
+  --color-cinza: var(--cinza);
+  --color-linha: var(--linha);
+  --font-sans: var(--font-nunito);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--marfim);
+  color: var(--preto);
+}
+
+@utility btn {
+  @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-bold transition-colors disabled:opacity-50;
+}
+@utility btn-primario {
+  @apply btn bg-vermelho text-marfim hover:bg-vermelho-escuro;
+}
+@utility btn-secundario {
+  @apply btn border border-linha bg-white text-preto hover:bg-marfim-escuro;
+}
+@utility campo {
+  @apply w-full rounded-xl border border-linha bg-white px-3 py-2 text-sm outline-none focus:border-vermelho focus:ring-2 focus:ring-vermelho/20;
+}
+@utility rotulo {
+  @apply mb-1 block text-xs font-bold tracking-wide text-cinza uppercase;
+}
+@utility cartao {
+  @apply rounded-2xl border border-linha bg-white p-5;
+}
+@utility selo {
+  @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold;
 }
