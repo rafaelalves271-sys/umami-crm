@@ -5,6 +5,7 @@ import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { criarUsuario } from "../actions";
 import { BotaoRemoverUsuario } from "./BotaoRemoverUsuario";
 import { EditarUsuario } from "./EditarUsuario";
+import { Pacotes } from "./Pacotes";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -52,6 +53,7 @@ export default async function Configuracoes() {
           </FormAcao>
         </aside>
       </div>
+      <Pacotes />
     </div>
   );
 }

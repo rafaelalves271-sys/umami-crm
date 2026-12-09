@@ -6,6 +6,7 @@ import { ETAPAS, formatarData, formatarMoeda, ORIGENS, TIPOS_ATIVIDADE } from "@
 import type { Atividade, EtapaFunil, Lead } from "@/lib/tipos";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarLead, excluirLead, moverLead, registrarAtividade } from "../actions";
+import { criarProposta } from "../propostas-actions";
 
 type Pessoa = { id: string; nome: string };
 
@@ -198,6 +199,10 @@ function PainelLead({
                 <option key={et.id} value={et.id}>{et.nome}</option>
               ))}
             </select>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" className="btn-primario" onClick={() => iniciar(async () => { await criarProposta(lead.id); })}>Criar proposta</button>
+            <Link className="btn-secundario" href={`/propostas?lead=${lead.id}`}>Propostas deste lead</Link>
           </div>
           <div className="cartao p-4">
             <h3 className="mb-2 text-sm font-extrabold">Registrar contato ou agendar follow-up</h3>

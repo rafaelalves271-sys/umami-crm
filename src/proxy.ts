@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const ROTAS_PUBLICAS = ["/login", "/recuperar-senha", "/auth"];
+const ROTAS_PUBLICAS = ["/login", "/recuperar-senha", "/auth", "/p"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

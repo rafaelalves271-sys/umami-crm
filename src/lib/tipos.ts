@@ -165,3 +165,48 @@ export type Tarefa = {
   prazo: string | null;
   concluida_em: string | null;
 };
+
+export type Recorrencia = "mensal" | "avulso";
+export type StatusProposta = "rascunho" | "enviada" | "visualizada" | "aceita" | "recusada";
+
+export type Pacote = {
+  id: string;
+  nome: string;
+  descricao: string | null;
+  itens: string[];
+  valor: number;
+  recorrencia: Recorrencia;
+  ativo: boolean;
+  ordem: number;
+};
+
+export type ItemProposta = {
+  id: string;
+  proposta_id: string;
+  pacote_id: string | null;
+  nome: string;
+  descricao: string | null;
+  itens: string[];
+  valor: number;
+  recorrencia: Recorrencia;
+  quantidade: number;
+  ordem: number;
+};
+
+export type Proposta = {
+  id: string;
+  lead_id: string | null;
+  cliente_id: string | null;
+  token: string;
+  restaurante: string;
+  contato_nome: string | null;
+  validade: string;
+  desconto_percentual: number;
+  observacoes: string | null;
+  condicoes: string | null;
+  status: StatusProposta;
+  visualizada_em: string | null;
+  respondida_em: string | null;
+  created_at: string;
+  updated_at: string;
+};

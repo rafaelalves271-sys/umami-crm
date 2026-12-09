@@ -50,3 +50,8 @@ body {
 @utility selo {
   @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold;
 }
+
+@media print {
+  @page { margin: 12mm; }
+  html, body { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

@@ -1,4 +1,4 @@
-import type { EtapaFunil, EtapaProducao, FormatoPost, OrigemLead, StatusCliente, StatusPost, StatusSolicitacao, TipoAtividade, TipoRestaurante } from "./tipos";
+import type { EtapaFunil, EtapaProducao, StatusProposta, FormatoPost, OrigemLead, StatusCliente, StatusPost, StatusSolicitacao, TipoAtividade, TipoRestaurante } from "./tipos";
 
 export const ETAPAS: { id: EtapaFunil; nome: string }[] = [
   { id: "lead_novo", nome: "Lead novo" },
@@ -146,3 +146,24 @@ export const ETAPAS_PRODUCAO: Record<EtapaProducao, string> = {
   legenda: "Legenda",
   publicacao: "Publicação",
 };
+
+export const STATUS_PROPOSTA: Record<StatusProposta, { nome: string; classe: string }> = {
+  rascunho: { nome: "Rascunho", classe: "bg-marfim-escuro text-preto" },
+  enviada: { nome: "Enviada", classe: "bg-preto text-marfim" },
+  visualizada: { nome: "Visualizada", classe: "bg-vermelho/15 text-vermelho" },
+  aceita: { nome: "Aceita", classe: "bg-verde text-white" },
+  recusada: { nome: "Recusada", classe: "bg-preto/10 text-cinza" },
+};
+
+/** Totais da proposta: mensal e avulso separados, com o desconto em % aplicado a cada um. */
+export function totaisProposta(itens: { valor: number; quantidade: number; recorrencia: "mensal" | "avulso" }[], descontoPercentual: number) {
+  const soma = (r: "mensal" | "avulso") => itens.filter((i) => i.recorrencia === r).reduce((s, i) => s + Number(i.valor) * i.quantidade, 0);
+  const fator = 1 - Number(descontoPercentual || 0) / 100;
+  const mensal = soma("mensal");
+  const avulso = soma("avulso");
+  return { mensal, avulso, mensalFinal: mensal * fator, avulsoFinal: avulso * fator };
+}
+
+/** Texto inicial das condições de cada proposta nova. Edite na proposta antes de enviar. */
+export const CONDICOES_PADRAO = `Valores válidos até a data de validade desta proposta.`;
+
