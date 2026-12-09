@@ -10,7 +10,8 @@ Feito com [Next.js](https://nextjs.org) 16, [Supabase](https://supabase.com) (ba
 | --- | --- |
 | Equipe | Hoje (follow-ups do dia e atrasados), Funil kanban, Clientes, Ficha do cliente (linha do tempo, dados, contatos, contrato), Configurações (usuários) |
 | Acesso | Login com e-mail e senha, recuperação de senha, perfis admin, equipe e cliente |
-| Cliente | Área do cliente provisória (o portal completo vem no passo 3) |
+| Equipe (conteúdo) | Calendário de produção, posts com envio de artes e histórico de versões, relatórios mensais em PDF, solicitações |
+| Cliente | Início com artes para aprovar, calendário do mês, aprovação ou pedido de ajuste, relatórios para baixar, pedidos para a agência |
 
 As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados do próprio restaurante, e só o administrador vê os valores de contrato.
 
@@ -19,7 +20,7 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 ### 1. Supabase
 
 1. Crie um projeto em [supabase.com](https://supabase.com) (região São Paulo, `sa-east-1`).
-2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): primeiro `20261209000000_schema_inicial.sql`, depois `20261209000001_permissoes_api.sql`.
+2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): um por vez, em ordem de data (`20261209000000_…`, `20261209000001_…`, `20261209000002_…`).
 3. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**. Só o administrador cria contas.
 4. Em **Authentication > URL Configuration**, coloque o endereço do sistema em **Site URL** (por exemplo `https://app.seudominio.com.br`) e adicione `https://app.seudominio.com.br/**` em **Redirect URLs**. O e-mail padrão de recuperação de senha já funciona com isso; o link volta para `/auth/confirmar`, que abre a tela de nova senha.
 5. Opcional: para e-mails com a marca da Umami e sem o limite de envio do Supabase, configure um SMTP próprio (por exemplo Resend) em **Authentication > Emails > SMTP Settings**.
@@ -32,8 +33,12 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 ### 2. Vercel
 
 1. Importe este repositório na Vercel.
-2. Em **Settings > Environment Variables**, cadastre as três variáveis de [`.env.example`](.env.example) com os valores de **Supabase > Project Settings > API**.
+2. Em **Settings > Environment Variables**, cadastre as variáveis de [`.env.example`](.env.example) com os valores de **Supabase > Project Settings > API**.
 3. Publique. Para usar o domínio próprio, adicione-o em **Settings > Domains**.
+
+### Avisos por e-mail (opcional)
+
+Com uma conta no [Resend](https://resend.com) e o domínio verificado lá, cadastre `RESEND_API_KEY` e `EMAIL_REMETENTE` na Vercel. O cliente passa a receber e-mail quando houver arte para aprovar ou relatório novo. Sem a chave, o sistema funciona igual, só sem os e-mails.
 
 ### Rodar no computador
 

@@ -4,17 +4,21 @@ import { notFound } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarEquipe } from "@/lib/dados";
-import { formatarData, formatarMoeda, STATUS_CLIENTE, TIPOS_ATIVIDADE, TIPOS_RESTAURANTE } from "@/lib/rotulos";
+import { formatarData, formatarMoeda, lerMes, STATUS_CLIENTE, TIPOS_ATIVIDADE, TIPOS_RESTAURANTE } from "@/lib/rotulos";
 import type { Atividade, Cliente, Contato, Contrato } from "@/lib/tipos";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
+import { AbaConteudo, AbaRelatorios, AbaSolicitacoes } from "./abas-conteudo";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
 
 const ABAS = [
   { id: "historico", nome: "Linha do tempo" },
+  { id: "conteudo", nome: "Calendário" },
+  { id: "relatorios", nome: "Relatórios" },
+  { id: "solicitacoes", nome: "Solicitações" },
   { id: "dados", nome: "Dados" },
   { id: "contatos", nome: "Contatos" },
   { id: "contrato", nome: "Contrato", admin: true },
@@ -85,6 +89,9 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
       )}
       {aba === "contatos" && <AbaContatos clienteId={c.id} />}
       {aba === "contrato" && admin && <AbaContrato clienteId={c.id} />}
+      {aba === "conteudo" && <AbaConteudo clienteId={c.id} mes={lerMes(sp.mes)} />}
+      {aba === "relatorios" && <AbaRelatorios clienteId={c.id} />}
+      {aba === "solicitacoes" && <AbaSolicitacoes clienteId={c.id} />}
     </div>
   );
 }

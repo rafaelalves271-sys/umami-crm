@@ -1,21 +1,95 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import { getUsuario } from "@/lib/auth";
-import { sair } from "../login/actions";
+import Link from "next/link";
+import { exigirCliente } from "@/lib/portal";
+import { createClient } from "@/lib/supabase/server";
+import { FORMATOS, STATUS_POST, diasAPartirDeAgoraIso, formatarData, hojeIsoData, nomeMes } from "@/lib/rotulos";
+import type { Post, Relatorio } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Área do cliente" };
 
-// A área do cliente completa (calendário, aprovação, relatórios) chega no passo 3.
-export default async function Portal() {
-  const usuario = await getUsuario();
+export default async function InicioPortal() {
+  const usuario = await exigirCliente();
+  const supabase = await createClient();
+  const hoje = hojeIsoData();
+  const [{ data: pendentes }, { data: proximos }, { data: relatorio }] = await Promise.all([
+    supabase.from("posts").select("*").eq("status", "aguardando_aprovacao").order("data_publicacao"),
+    supabase
+      .from("posts")
+      .select("*")
+      .gte("data_publicacao", hoje)
+      .lte("data_publicacao", diasAPartirDeAgoraIso(14).slice(0, 10))
+      .neq("status", "aguardando_aprovacao")
+      .order("data_publicacao")
+      .limit(8),
+    supabase.from("relatorios").select("*").order("mes", { ascending: false }).limit(1).maybeSingle(),
+  ]);
+  const aAprovar = (pendentes ?? []) as Post[];
+  const agenda = (proximos ?? []) as Post[];
+  const ultimo = relatorio as Relatorio | null;
+
   return (
-    <main className="mx-auto max-w-2xl px-4 py-12">
-      <Image src="/marca/logo-umami-estudio.png" alt="Umami Estúdio Criativo" width={200} height={61} />
-      <div className="cartao mt-8">
-        <h1 className="text-xl font-extrabold">Olá{usuario.nome ? `, ${usuario.nome}` : ""}!</h1>
-        <p className="mt-2 text-cinza">Sua área do cliente está sendo preparada. Em breve você verá aqui o calendário de conteúdo, as artes para aprovar e os relatórios mensais.</p>
-        <form action={sair} className="mt-6"><button className="btn-secundario">Sair</button></form>
+    <div className="space-y-8">
+      <div>
+        <h1 className="text-2xl font-extrabold">Olá{usuario.nome ? `, ${usuario.nome.split(" ")[0]}` : ""}!</h1>
+        <p className="text-cinza">Aqui você acompanha e aprova o conteúdo do seu restaurante.</p>
       </div>
-    </main>
+
+      <section>
+        <h2 className="mb-3 text-sm font-extrabold tracking-wide uppercase">
+          {aAprovar.length > 0 ? <span className="text-vermelho">Para você aprovar ({aAprovar.length})</span> : <span className="text-cinza">Para você aprovar</span>}
+        </h2>
+        {aAprovar.length === 0 ? (
+          <p className="cartao text-cinza">Nada pendente. Avisaremos por e-mail quando houver arte nova.</p>
+        ) : (
+          <ul className="grid gap-3 md:grid-cols-2">
+            {aAprovar.map((p) => (
+              <li key={p.id}>
+                <Link href={`/portal/posts/${p.id}`} className="cartao block border-vermelho/50 p-4 hover:border-vermelho">
+                  <p className="font-extrabold">{p.titulo}</p>
+                  <p className="text-sm text-cinza">{FORMATOS[p.formato]} · publicação {formatarData(p.data_publicacao)}</p>
+                  {p.prazo_aprovacao && <p className="mt-1 text-sm font-bold text-vermelho">Aprovar até {formatarData(p.prazo_aprovacao)}</p>}
+                  <span className="btn-primario mt-3">Ver e aprovar</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="grid gap-6 md:grid-cols-2">
+        <section>
+          <h2 className="mb-3 text-sm font-extrabold tracking-wide text-cinza uppercase">Próximas duas semanas</h2>
+          {agenda.length === 0 ? (
+            <p className="text-sm text-cinza">Nada agendado. <Link className="underline" href="/portal/calendario">Ver calendário</Link></p>
+          ) : (
+            <ul className="divide-y divide-linha rounded-2xl border border-linha bg-white">
+              {agenda.map((p) => (
+                <li key={p.id}>
+                  <Link href={`/portal/posts/${p.id}`} className="flex items-center justify-between gap-3 px-4 py-3">
+                    <div>
+                      <p className="font-bold">{p.titulo}</p>
+                      <p className="text-xs text-cinza">{formatarData(p.data_publicacao)} · {FORMATOS[p.formato]}</p>
+                    </div>
+                    <span className={`selo ${STATUS_POST[p.status].classe}`}>{STATUS_POST[p.status].nome}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+        <section>
+          <h2 className="mb-3 text-sm font-extrabold tracking-wide text-cinza uppercase">Último relatório</h2>
+          {ultimo ? (
+            <Link href="/portal/relatorios" className="cartao block p-4">
+              <p className="font-extrabold capitalize">{nomeMes(ultimo.mes.slice(0, 7))}</p>
+              {ultimo.resumo && <p className="mt-1 line-clamp-3 text-sm">{ultimo.resumo}</p>}
+              <span className="mt-2 inline-block text-sm font-bold text-vermelho underline">Abrir relatórios</span>
+            </Link>
+          ) : (
+            <p className="text-sm text-cinza">O primeiro relatório aparece aqui no início do próximo mês.</p>
+          )}
+        </section>
+      </div>
+    </div>
   );
 }

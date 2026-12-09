@@ -3,7 +3,7 @@ import Link from "next/link";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarEquipe } from "@/lib/dados";
-import { diasAPartirDeAgoraIso, fimDeHojeIso, hojePorExtenso, formatarData, TIPOS_ATIVIDADE } from "@/lib/rotulos";
+import { diasAPartirDeAgoraIso, fimDeHojeIso, hojeIsoData, hojePorExtenso, formatarData, TIPOS_ATIVIDADE } from "@/lib/rotulos";
 import type { TipoAtividade } from "@/lib/tipos";
 import { BotaoConcluir } from "./BotaoConcluir";
 
@@ -35,11 +35,17 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
     .order("data_prevista");
   if (filtro !== "todos") q = q.eq("responsavel_id", filtro);
   // Todas as consultas em paralelo
-  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe] = await Promise.all([
+  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe, { data: vencidas }] = await Promise.all([
     q,
     supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
     supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
     listarEquipe(),
+    supabase
+      .from("posts")
+      .select("id, titulo, prazo_aprovacao, cliente_id, cliente:clientes(nome)")
+      .eq("status", "aguardando_aprovacao")
+      .lt("prazo_aprovacao", hojeIsoData())
+      .order("prazo_aprovacao"),
   ]);
   const itens = (data ?? []) as unknown as Item[];
 
@@ -73,6 +79,20 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
         <Resumo numero={aprovacoes ?? 0} rotulo="Artes aguardando cliente" />
         <Resumo numero={solicitacoes ?? 0} rotulo="Solicitações abertas" />
       </div>
+
+      {(vencidas ?? []).length > 0 && (
+        <section className="mb-6">
+          <h2 className="mb-2 text-sm font-extrabold tracking-wide text-vermelho uppercase">Aprovações com prazo vencido</h2>
+          <ul className="divide-y divide-linha overflow-hidden rounded-2xl border border-vermelho/40 bg-white">
+            {((vencidas ?? []) as unknown as { id: string; titulo: string; prazo_aprovacao: string; cliente_id: string; cliente: { nome: string } | null }[]).map((p) => (
+              <li key={p.id} className="px-4 py-3">
+                <Link className="font-bold hover:underline" href={`/clientes/${p.cliente_id}/posts/${p.id}`}>{p.titulo}</Link>
+                <p className="text-sm text-cinza">{p.cliente?.nome} · prazo era {formatarData(p.prazo_aprovacao)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <Lista titulo="Atrasados" itens={atrasados} nomes={nomes} vazio="Nada atrasado." alerta />
       <Lista titulo="Hoje" itens={hoje} nomes={nomes} vazio="Nenhum follow-up para hoje." />
