@@ -6,6 +6,6 @@ import { getUsuario } from "./auth";
 export async function exigirCliente() {
   const usuario = await getUsuario();
   if (usuario.perfil !== "cliente") redirect("/hoje");
-  if (!usuario.cliente_id) redirect("/login?erro=perfil");
+  if (!usuario.cliente_id) redirect("/login?erro=sem-restaurante");
   return { ...usuario, cliente_id: usuario.cliente_id };
 }

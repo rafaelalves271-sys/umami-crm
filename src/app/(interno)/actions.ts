@@ -272,3 +272,17 @@ export async function removerUsuario(id: string) {
   await admin.auth.admin.deleteUser(id);
   revalidatePath("/configuracoes");
 }
+
+export async function vincularUsuario(id: string, perfil: string, clienteId: string | null) {
+  await exigirAdmin();
+  if (!["admin", "equipe", "cliente"].includes(perfil)) return { erro: "Perfil inválido." };
+  if (perfil === "cliente" && !clienteId) return { erro: "Escolha o restaurante." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ perfil, cliente_id: perfil === "cliente" ? clienteId : null })
+    .eq("id", id);
+  if (error) return { erro: "Não foi possível salvar." };
+  revalidatePath("/configuracoes");
+  return { ok: "Salvo." };
+}

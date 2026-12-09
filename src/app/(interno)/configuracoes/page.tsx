@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { criarUsuario } from "../actions";
 import { BotaoRemoverUsuario } from "./BotaoRemoverUsuario";
+import { EditarUsuario } from "./EditarUsuario";
 
 export const metadata: Metadata = { title: "Configurações" };
 
@@ -13,11 +14,11 @@ export default async function Configuracoes() {
   const usuario = await exigirAdmin();
   const supabase = await createClient();
   const [{ data: perfis }, { data: clientes }] = await Promise.all([
-    supabase.from("profiles").select("id, nome, email, perfil, cliente:clientes(nome)").order("perfil").order("nome"),
+    supabase.from("profiles").select("id, nome, email, perfil, cliente_id, cliente:clientes(nome)").order("perfil").order("nome"),
     supabase.from("clientes").select("id, nome").eq("status", "ativo").order("nome"),
   ]);
 
-  type Linha = { id: string; nome: string; email: string; perfil: keyof typeof PERFIS; cliente: { nome: string } | null };
+  type Linha = { id: string; nome: string; email: string; perfil: keyof typeof PERFIS; cliente_id: string | null; cliente: { nome: string } | null };
   const lista = (perfis ?? []) as unknown as Linha[];
 
   return (
@@ -32,6 +33,8 @@ export default async function Configuracoes() {
                 <div>
                   <p className="font-bold">{p.nome || p.email}</p>
                   <p className="text-sm text-cinza">{p.email} · {PERFIS[p.perfil]}{p.cliente ? ` · ${p.cliente.nome}` : ""}</p>
+                  {p.perfil === "cliente" && !p.cliente_id && <p className="text-sm font-bold text-vermelho">Sem restaurante: este login não consegue entrar.</p>}
+                  {p.id !== usuario.id && <EditarUsuario id={p.id} perfil={p.perfil} clienteId={p.cliente_id} clientes={(clientes ?? []) as { id: string; nome: string }[]} />}
                 </div>
                 {p.id !== usuario.id && <BotaoRemoverUsuario id={p.id} nome={p.nome || p.email} />}
               </li>
