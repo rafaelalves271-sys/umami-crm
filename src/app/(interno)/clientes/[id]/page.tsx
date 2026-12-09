@@ -28,10 +28,12 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
   const aba = typeof sp.aba === "string" && ABAS.some((a) => a.id === sp.aba && (!a.admin || admin)) ? sp.aba : "historico";
 
   const supabase = await createClient();
-  const { data: cliente } = await supabase.from("clientes").select("*").eq("id", id).maybeSingle();
+  const [{ data: cliente }, equipe] = await Promise.all([
+    supabase.from("clientes").select("*").eq("id", id).maybeSingle(),
+    listarEquipe(),
+  ]);
   if (!cliente) notFound();
   const c = cliente as Cliente;
-  const equipe = await listarEquipe();
   const nomes = Object.fromEntries(equipe.map((e) => [e.id, e.nome]));
 
   return (

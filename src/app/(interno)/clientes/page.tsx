@@ -19,12 +19,11 @@ export default async function Clientes({ searchParams }: PageProps<"/clientes">)
   const responsavel = typeof sp.responsavel === "string" ? sp.responsavel : "";
 
   const supabase = await createClient();
-  const equipe = await listarEquipe();
   let q = supabase.from("clientes").select("*").order("nome");
   if (busca) q = q.ilike("nome", `%${busca.replace(/[%_]/g, "")}%`);
   if (status !== "todos") q = q.eq("status", status);
   if (responsavel) q = q.eq("responsavel_id", responsavel);
-  const { data } = await q;
+  const [{ data }, equipe] = await Promise.all([q, listarEquipe()]);
   const clientes = (data ?? []) as Cliente[];
   const nomes = Object.fromEntries(equipe.map((e) => [e.id, e.nome]));
 

@@ -25,10 +25,11 @@ export async function proxy(request: NextRequest) {
     },
   );
 
-  // Renova a sessão; não coloque código entre a criação do cliente e esta chamada.
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
+  // Renova a sessão e valida o token. getClaims confere a assinatura do JWT
+  // localmente (chaves assimétricas), sem uma ida ao servidor de Auth a cada clique.
+  // Não coloque código entre a criação do cliente e esta chamada.
+  const { data } = await supabase.auth.getClaims();
+  const user = data?.claims?.sub ? data.claims : null;
 
   const path = request.nextUrl.pathname;
   const publica = ROTAS_PUBLICAS.some((r) => path === r || path.startsWith(`${r}/`));

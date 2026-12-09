@@ -15,20 +15,23 @@ export default async function Funil({ searchParams }: PageProps<"/funil">) {
   const usuario = await exigirEquipe();
   const { lead } = await searchParams;
   const supabase = await createClient();
-  const equipe = await listarEquipe();
 
   // Fechados e perdidos aparecem por 30 dias; os abertos, sempre.
   const corte = diasAPartirDeAgoraIso(-30);
-  const { data: leads } = await supabase
-    .from("leads")
-    .select("*")
-    .or(`etapa.not.in.(fechado,perdido),updated_at.gte.${corte}`)
-    .order("posicao");
-
-  const ids = (leads ?? []).map((l) => l.id);
-  const { data: atividades } = ids.length
-    ? await supabase.from("atividades").select("*").in("lead_id", ids).order("created_at", { ascending: false })
-    : { data: [] };
+  const [{ data: leads }, { data: atividades }, equipe] = await Promise.all([
+    supabase
+      .from("leads")
+      .select("*")
+      .or(`etapa.not.in.(fechado,perdido),updated_at.gte.${corte}`)
+      .order("posicao"),
+    supabase
+      .from("atividades")
+      .select("*")
+      .not("lead_id", "is", null)
+      .order("created_at", { ascending: false })
+      .limit(500),
+    listarEquipe(),
+  ]);
 
   return (
     <div>

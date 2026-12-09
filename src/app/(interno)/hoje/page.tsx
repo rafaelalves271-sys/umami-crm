@@ -24,7 +24,6 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
   const { pessoa } = await searchParams;
   const filtro = typeof pessoa === "string" ? pessoa : usuario.id;
   const supabase = await createClient();
-  const equipe = await listarEquipe();
 
   const semana = diasAPartirDeAgoraIso(7);
   let q = supabase
@@ -35,7 +34,13 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
     .lte("data_prevista", semana)
     .order("data_prevista");
   if (filtro !== "todos") q = q.eq("responsavel_id", filtro);
-  const { data } = await q;
+  // Todas as consultas em paralelo
+  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe] = await Promise.all([
+    q,
+    supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
+    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
+    listarEquipe(),
+  ]);
   const itens = (data ?? []) as unknown as Item[];
 
   const agora = diasAPartirDeAgoraIso(0);
@@ -43,11 +48,6 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
   const atrasados = itens.filter((i) => i.data_prevista < agora && i.data_prevista.slice(0, 10) < fimHoje.slice(0, 10));
   const hoje = itens.filter((i) => !atrasados.includes(i) && i.data_prevista <= fimHoje);
   const proximos = itens.filter((i) => i.data_prevista > fimHoje);
-
-  const [{ count: solicitacoes }, { count: aprovacoes }] = await Promise.all([
-    supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
-    supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
-  ]);
 
   const nomes = Object.fromEntries(equipe.map((e) => [e.id, e.nome]));
 
