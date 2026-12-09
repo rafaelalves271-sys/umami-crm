@@ -1,4 +1,4 @@
-import type { EtapaFunil, OrigemLead, StatusCliente, TipoAtividade, TipoRestaurante } from "./tipos";
+import type { EtapaFunil, FormatoPost, OrigemLead, StatusCliente, StatusPost, StatusSolicitacao, TipoAtividade, TipoRestaurante } from "./tipos";
 
 export const ETAPAS: { id: EtapaFunil; nome: string }[] = [
   { id: "lead_novo", nome: "Lead novo" },
@@ -78,4 +78,62 @@ export function diasAPartirDeAgoraIso(dias: number) {
 
 export function hojePorExtenso() {
   return new Date().toLocaleDateString("pt-BR", { timeZone: FUSO, weekday: "long", day: "numeric", month: "long" });
+}
+
+
+export const FORMATOS: Record<FormatoPost, string> = {
+  feed: "Feed",
+  carrossel: "Carrossel",
+  reels: "Reels",
+  stories: "Stories",
+  video: "Vídeo",
+};
+
+export const STATUS_POST: Record<StatusPost, { nome: string; classe: string }> = {
+  em_producao: { nome: "Em produção", classe: "bg-marfim-escuro text-preto" },
+  aguardando_aprovacao: { nome: "Aguardando aprovação", classe: "bg-vermelho text-marfim" },
+  ajuste_solicitado: { nome: "Ajuste solicitado", classe: "bg-vermelho/15 text-vermelho" },
+  aprovado: { nome: "Aprovado", classe: "bg-verde text-white" },
+  publicado: { nome: "Publicado", classe: "bg-preto text-marfim" },
+};
+
+export const STATUS_SOLICITACAO: Record<StatusSolicitacao, string> = {
+  aberta: "Aberta",
+  em_andamento: "Em andamento",
+  aguardando_cliente: "Aguardando cliente",
+  concluida: "Concluída",
+};
+
+const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+
+/** Mês no formato "2026-12". Inválido ou ausente = mês atual em São Paulo. */
+export function lerMes(valor: unknown) {
+  if (typeof valor === "string" && /^\d{4}-(0[1-9]|1[0-2])$/.test(valor)) return valor;
+  return new Date().toLocaleDateString("en-CA", { timeZone: FUSO }).slice(0, 7);
+}
+
+export function nomeMes(mes: string) {
+  const [a, m] = mes.split("-").map(Number);
+  return `${MESES[m - 1]} de ${a}`;
+}
+
+export function deslocarMes(mes: string, delta: number) {
+  const [a, m] = mes.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + delta, 1));
+  return d.toISOString().slice(0, 7);
+}
+
+/** Primeiro e último dia do mês ("2026-12-01", "2026-12-31"). */
+export function limitesMes(mes: string) {
+  const [a, m] = mes.split("-").map(Number);
+  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
+  return { inicio: `${mes}-01`, fim: `${mes}-${String(ultimo).padStart(2, "0")}` };
+}
+
+export function hojeIsoData() {
+  return new Date().toLocaleDateString("en-CA", { timeZone: FUSO });
+}
+
+export function ehVideo(path: string) {
+  return /\.(mp4|mov|webm|m4v)$/i.test(path);
 }

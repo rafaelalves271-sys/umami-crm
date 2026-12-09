@@ -84,3 +84,53 @@ export type Atividade = {
   autor_id: string | null;
   created_at: string;
 };
+
+export type FormatoPost = "feed" | "reels" | "stories" | "video" | "carrossel";
+export type StatusPost = "em_producao" | "aguardando_aprovacao" | "ajuste_solicitado" | "aprovado" | "publicado";
+export type DecisaoArte = "pendente" | "aprovada" | "ajuste";
+export type StatusSolicitacao = "aberta" | "em_andamento" | "aguardando_cliente" | "concluida";
+
+export type Post = {
+  id: string;
+  cliente_id: string;
+  data_publicacao: string;
+  formato: FormatoPost;
+  titulo: string;
+  legenda: string | null;
+  status: StatusPost;
+  prazo_aprovacao: string | null;
+  created_at: string;
+};
+
+export type VersaoArte = {
+  id: string;
+  post_id: string;
+  numero: number;
+  arquivo_path: string;
+  decisao: DecisaoArte;
+  comentario_cliente: string | null;
+  decidido_por: string | null;
+  decidido_em: string | null;
+  created_at: string;
+};
+
+export type Relatorio = {
+  id: string;
+  cliente_id: string;
+  mes: string;
+  arquivo_path: string;
+  resumo: string | null;
+  created_at: string;
+};
+
+export type Solicitacao = {
+  id: string;
+  cliente_id: string;
+  titulo: string;
+  descricao: string | null;
+  status: StatusSolicitacao;
+  responsavel_id: string | null;
+  aberta_por: string | null;
+  created_at: string;
+  updated_at: string;
+};
