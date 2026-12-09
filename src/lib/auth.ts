@@ -12,11 +12,12 @@ export const getUsuario = cache(async (): Promise<Usuario> => {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const { data: perfil } = await supabase
+  const { data: perfil, error } = await supabase
     .from("profiles")
     .select("id, nome, email, perfil, cliente_id")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
+  if (error) console.error("Erro ao ler o perfil:", error.code, error.message, error.hint);
   if (!perfil) redirect("/login?erro=perfil");
   return perfil as Usuario;
 });

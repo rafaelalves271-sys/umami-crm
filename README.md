@@ -19,7 +19,7 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 ### 1. Supabase
 
 1. Crie um projeto em [supabase.com](https://supabase.com) (região São Paulo, `sa-east-1`).
-2. Em **SQL Editor**, cole e rode o arquivo [`supabase/migrations/20261209000000_schema_inicial.sql`](supabase/migrations/20261209000000_schema_inicial.sql).
+2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): primeiro `20261209000000_schema_inicial.sql`, depois `20261209000001_permissoes_api.sql`.
 3. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**. Só o administrador cria contas.
 4. Em **Authentication > Email Templates > Reset Password**, troque o link por:
    ```
