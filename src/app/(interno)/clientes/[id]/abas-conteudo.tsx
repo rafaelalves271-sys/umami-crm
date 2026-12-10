@@ -9,6 +9,8 @@ import { criarEntrega, criarPost, criarSolicitacaoInterna } from "../../conteudo
 import { BotoesEntrega, EnviarParaEntrega, RemoverArquivo } from "./AcoesEntrega";
 import { FormRelatorio } from "./FormRelatorio";
 import { AcoesSolicitacao } from "./AcoesSolicitacao";
+import { LISTA_BRIEFINGS, type Briefing } from "@/lib/briefings";
+import { RespostasBriefing } from "@/components/Briefing";
 
 export function FormNovoPost({ clienteId, data, clientes }: { clienteId?: string; data?: string; clientes?: { id: string; nome: string }[] }) {
   return (
@@ -178,6 +180,48 @@ export async function AbaEntregas({ clienteId }: { clienteId: string }) {
         </FormAcao>
         <p className="mt-3 text-xs text-cinza">No Drive, deixe a pasta em “Qualquer pessoa com o link pode ver” para o cliente abrir sem pedir acesso. Arquivos pequenos também podem ser enviados direto no CRM, dentro da entrega.</p>
       </aside>
+    </div>
+  );
+}
+
+export async function AbaBriefings({ clienteId, nomes }: { clienteId: string; nomes: Record<string, string> }) {
+  const supabase = await createClient();
+  const [{ data }, { data: logins }] = await Promise.all([
+    supabase.from("briefings").select("*").eq("cliente_id", clienteId).order("created_at", { ascending: false }),
+    supabase.from("profiles").select("id, nome, email").eq("cliente_id", clienteId),
+  ]);
+  const briefings = (data ?? []) as Briefing[];
+  const autores: Record<string, string> = { ...nomes, ...Object.fromEntries((logins ?? []).map((l) => [l.id as string, (l.nome as string) || (l.email as string)])) };
+
+  return (
+    <div className="space-y-8">
+      {LISTA_BRIEFINGS.map((def) => {
+        const doTipo = briefings.filter((b) => b.tipo === def.tipo);
+        const [atual, ...antigos] = doTipo;
+        return (
+          <section key={def.tipo}>
+            <h2 className="mb-2 text-lg font-extrabold">{def.nome}</h2>
+            {!atual ? (
+              <p className="cartao text-sm text-cinza">O cliente ainda não preencheu. Ele encontra o formulário em Briefings, na área do cliente.</p>
+            ) : (
+              <div className="space-y-3">
+                <div className="cartao p-4">
+                  <p className="mb-4 text-xs text-cinza">
+                    Enviado em {formatarData(atual.created_at, true)}{atual.enviado_por && autores[atual.enviado_por] ? ` por ${autores[atual.enviado_por]}` : ""}
+                  </p>
+                  <RespostasBriefing def={def} respostas={atual.respostas} />
+                </div>
+                {antigos.map((b) => (
+                  <details key={b.id} className="cartao p-4">
+                    <summary className="cursor-pointer text-sm font-bold">Versão anterior · {formatarData(b.created_at, true)}</summary>
+                    <div className="mt-4"><RespostasBriefing def={def} respostas={b.respostas} /></div>
+                  </details>
+                ))}
+              </div>
+            )}
+          </section>
+        );
+      })}
     </div>
   );
 }

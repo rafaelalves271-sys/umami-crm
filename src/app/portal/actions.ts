@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { exigirCliente } from "@/lib/portal";
 import { createClient } from "@/lib/supabase/server";
 import { emailsDaEquipe, enviarEmail, modeloEmail, urlDoSistema } from "@/lib/email";
+import { BRIEFINGS, lerRespostas, type TipoBriefing } from "@/lib/briefings";
 
 type Estado = { erro?: string; ok?: string } | undefined;
 
@@ -57,4 +58,26 @@ export async function abrirSolicitacao(_: Estado, f: FormData): Promise<Estado> 
   });
   revalidatePath("/portal", "layout");
   return { ok: "Pedido enviado. A equipe da Umami vai responder em breve." };
+}
+
+export async function enviarBriefing(_: Estado, f: FormData): Promise<Estado> {
+  const usuario = await exigirCliente();
+  const def = BRIEFINGS[String(f.get("tipo_briefing") ?? "") as TipoBriefing];
+  if (!def) return { erro: "Briefing inválido." };
+  const { respostas, faltando } = lerRespostas(def, f);
+  if (faltando.length) return { erro: `Falta responder: ${faltando.join(", ")}.` };
+  const supabase = await createClient();
+  const { error } = await supabase.from("briefings").insert({ cliente_id: usuario.cliente_id, tipo: def.tipo, respostas, enviado_por: usuario.id });
+  if (error) return { erro: "Não foi possível enviar. Tente de novo em instantes." };
+  const { nomeCliente, emails } = await emailsDaEquipe(usuario.cliente_id);
+  await enviarEmail({
+    para: emails,
+    assunto: `${nomeCliente} enviou o ${def.nome.toLowerCase()}`,
+    html: modeloEmail(`${def.nome} de ${nomeCliente}`, `${nomeCliente} preencheu o ${def.nome.toLowerCase()}.`, {
+      rotulo: "Ver respostas",
+      url: `${urlDoSistema()}/clientes/${usuario.cliente_id}?aba=briefings`,
+    }),
+  });
+  revalidatePath("/portal", "layout");
+  return { ok: "Briefing enviado. Obrigado! A equipe da Umami já recebeu suas respostas." };
 }

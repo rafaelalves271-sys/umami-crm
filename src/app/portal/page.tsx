@@ -11,7 +11,7 @@ export default async function InicioPortal() {
   const usuario = await exigirCliente();
   const supabase = await createClient();
   const hoje = hojeIsoData();
-  const [{ data: pendentes }, { data: proximos }, { data: relatorio }] = await Promise.all([
+  const [{ data: pendentes }, { data: proximos }, { data: relatorio }, { count: briefingsRedes }] = await Promise.all([
     supabase.from("posts").select("*").eq("status", "aguardando_aprovacao").order("data_publicacao"),
     supabase
       .from("posts")
@@ -22,6 +22,7 @@ export default async function InicioPortal() {
       .order("data_publicacao")
       .limit(8),
     supabase.from("relatorios").select("*").order("mes", { ascending: false }).limit(1).maybeSingle(),
+    supabase.from("briefings").select("id", { count: "exact", head: true }).eq("tipo", "redes_sociais"),
   ]);
   const aAprovar = (pendentes ?? []) as Post[];
   const agenda = (proximos ?? []) as Post[];
@@ -33,6 +34,16 @@ export default async function InicioPortal() {
         <h1 className="text-2xl font-extrabold">Olá{usuario.nome ? `, ${usuario.nome.split(" ")[0]}` : ""}!</h1>
         <p className="text-cinza">Aqui você acompanha e aprova o conteúdo do seu restaurante.</p>
       </div>
+
+      {briefingsRedes === 0 && (
+        <Link href="/portal/briefings/redes-sociais" className="cartao flex flex-wrap items-center justify-between gap-3 border-vermelho/50 p-4 hover:border-vermelho">
+          <div>
+            <p className="font-extrabold">Conte sobre o seu restaurante</p>
+            <p className="text-sm text-cinza">Preencha o briefing de redes sociais para criarmos posts com a cara de vocês.</p>
+          </div>
+          <span className="btn-primario">Preencher briefing</span>
+        </Link>
+      )}
 
       <section>
         <h2 className="mb-3 text-sm font-extrabold tracking-wide uppercase">
