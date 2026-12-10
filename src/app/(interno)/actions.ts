@@ -229,6 +229,7 @@ export async function salvarContrato(_: Estado, f: FormData): Promise<Estado> {
     inicio: txt(f, "inicio") ?? new Date().toISOString().slice(0, 10),
     renovacao: txt(f, "renovacao"),
     ativo: f.get("ativo") === "on",
+    dia_vencimento: Math.min(31, Math.max(1, Math.round(num(f, "dia_vencimento") ?? 10))),
   };
   const id = txt(f, "id");
   const { error } = id

@@ -52,6 +52,7 @@ export type Contrato = {
   inicio: string;
   renovacao: string | null;
   ativo: boolean;
+  dia_vencimento: number;
 };
 
 export type Lead = {
@@ -230,5 +231,21 @@ export type Gasto = {
   fixo: boolean;
   pago: boolean;
   observacoes: string | null;
+  created_at: string;
+};
+
+export type PagamentoCliente = {
+  id: string;
+  cliente_id: string;
+  contrato_id: string | null;
+  tipo: "mensalidade" | "avulso";
+  descricao: string;
+  valor: number;
+  vencimento: string;
+  pago_em: string | null;
+  forma_pagamento: string | null;
+  observacoes: string | null;
+  enviar_lembrete: boolean;
+  lembrete_enviado_em: string | null;
   created_at: string;
 };

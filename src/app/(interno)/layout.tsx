@@ -19,6 +19,7 @@ export default async function LayoutInterno({ children }: LayoutProps<"/">) {
           <NavLink href="/propostas">Propostas</NavLink>
           <NavLink href="/calendario">Calendário</NavLink>
           <NavLink href="/clientes">Clientes</NavLink>
+          {usuario.perfil === "admin" && <NavLink href="/pagamentos">Pagamentos</NavLink>}
           {usuario.perfil === "admin" && <NavLink href="/financeiro">Financeiro</NavLink>}
           {usuario.perfil === "admin" && <NavLink href="/configuracoes">Configurações</NavLink>}
         </nav>
