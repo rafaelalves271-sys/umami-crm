@@ -7,6 +7,9 @@ import type { Atividade, EtapaFunil, Lead } from "@/lib/tipos";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarLead, excluirLead, moverLead, registrarAtividade } from "../actions";
 import { criarProposta } from "../propostas-actions";
+import { BRIEFINGS, type Briefing } from "@/lib/briefings";
+import { RespostasBriefing } from "@/components/Briefing";
+import { BotaoCopiar } from "@/components/BotaoCopiar";
 
 type Pessoa = { id: string; nome: string };
 
@@ -18,11 +21,15 @@ export function Quadro({
   atividades,
   equipe,
   abrirLead,
+  briefings,
+  linkBriefing,
 }: {
   leads: Lead[];
   atividades: Atividade[];
   equipe: Pessoa[];
   abrirLead: string | null;
+  briefings: Briefing[];
+  linkBriefing: string;
 }) {
   const [otimistas, aplicar] = useOptimistic(leads, (atual, mov: { id: string; etapa: EtapaFunil; posicao: number }) =>
     atual.map((l) => (l.id === mov.id ? { ...l, etapa: mov.etapa, posicao: mov.posicao } : l)),
@@ -98,6 +105,8 @@ export function Quadro({
                     {l.valor_estimado != null && <p className="text-cinza">{formatarMoeda(l.valor_estimado)}/mês</p>}
                     <div className="mt-2 flex flex-wrap gap-1">
                       <span className="selo bg-marfim">{ORIGENS[l.origem]}</span>
+                      {l.avulso && <span className="selo bg-marfim">Avulso</span>}
+                      {briefings.some((b) => b.lead_id === l.id) && <span className="selo bg-verde/20">Briefing</span>}
                       {l.responsavel_id && nomes[l.responsavel_id] && <span className="selo bg-marfim">{nomes[l.responsavel_id].split(" ")[0]}</span>}
                     </div>
                     {l.proximo_passo && etapa.id !== "fechado" && etapa.id !== "perdido" && (
@@ -121,6 +130,8 @@ export function Quadro({
           key={leadAberto.id}
           lead={leadAberto}
           atividades={atividades.filter((a) => a.lead_id === leadAberto.id)}
+          briefings={briefings.filter((b) => b.lead_id === leadAberto.id)}
+          linkBriefing={`${linkBriefing}?lead=${leadAberto.id}`}
           equipe={equipe}
           nomes={nomes}
           fechar={() => setAberto(null)}
@@ -136,8 +147,12 @@ function PainelLead({
   equipe,
   nomes,
   fechar,
+  briefings,
+  linkBriefing,
 }: {
   lead: Lead;
+  briefings: Briefing[];
+  linkBriefing: string;
   atividades: Atividade[];
   equipe: Pessoa[];
   nomes: Record<string, string>;
@@ -171,6 +186,7 @@ function PainelLead({
           </div>
           <Selecao nome="responsavel_id" rotulo="Responsável" opcoes={equipe} padrao={lead.responsavel_id} vazio="Ninguém" />
           <Campo nome="proximo_passo" rotulo="Próximo passo" padrao={lead.proximo_passo} />
+          <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="avulso" defaultChecked={lead.avulso} /> Sessão avulsa</label>
         </FormAcao>
 
         <div className="space-y-4">
@@ -203,6 +219,20 @@ function PainelLead({
           <div className="flex flex-wrap gap-2">
             <button type="button" className="btn-primario" onClick={() => iniciar(async () => { await criarProposta(lead.id); })}>Criar proposta</button>
             <Link className="btn-secundario" href={`/propostas?lead=${lead.id}`}>Propostas deste lead</Link>
+          </div>
+          <div className="cartao space-y-2 p-4">
+            <h3 className="text-sm font-extrabold">Briefing de foto e vídeo</h3>
+            {briefings.length === 0 ? (
+              <p className="text-sm text-cinza">Ainda não recebido. Envie este link para o cliente preencher (as respostas caem aqui):</p>
+            ) : (
+              briefings.map((b) => (
+                <details key={b.id} className="rounded-xl border border-linha bg-white p-3">
+                  <summary className="cursor-pointer text-sm font-bold">Recebido em {formatarData(b.created_at, true)}</summary>
+                  <div className="mt-3"><RespostasBriefing def={BRIEFINGS[b.tipo]} respostas={b.respostas} /></div>
+                </details>
+              ))
+            )}
+            <BotaoCopiar texto={linkBriefing} rotulo="Copiar link do briefing deste lead" />
           </div>
           <div className="cartao p-4">
             <h3 className="mb-2 text-sm font-extrabold">Registrar contato ou agendar follow-up</h3>

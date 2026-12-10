@@ -4,13 +4,17 @@ import { createClient } from "@/lib/supabase/server";
 import { formatarTamanho, linksAssinados } from "@/lib/arquivos";
 import { formatarData } from "@/lib/rotulos";
 import type { Entrega } from "@/lib/tipos";
+import { ConvitePlanoMensal } from "./ConvitePlanoMensal";
 
 export const metadata: Metadata = { title: "Entregas" };
 
 export default async function EntregasPortal() {
-  await exigirCliente();
+  const usuario = await exigirCliente();
   const supabase = await createClient();
-  const { data } = await supabase.from("entregas").select("*, arquivos:entrega_arquivos(*)").order("created_at", { ascending: false });
+  const [{ data }, { data: cliente }] = await Promise.all([
+    supabase.from("entregas").select("*, arquivos:entrega_arquivos(*)").order("created_at", { ascending: false }),
+    supabase.from("clientes").select("avulso").eq("id", usuario.cliente_id).maybeSingle(),
+  ]);
   const entregas = (data ?? []) as Entrega[];
   const caminhos = entregas.flatMap((e) => e.arquivos.map((a) => a.arquivo_path));
   const [baixar, ver] = await Promise.all([linksAssinados("entregas", caminhos, true), linksAssinados("entregas", caminhos)]);
@@ -64,6 +68,7 @@ export default async function EntregasPortal() {
           ))}
         </div>
       )}
+      {cliente?.avulso && entregas.length > 0 && <div className="mt-8"><ConvitePlanoMensal /></div>}
     </div>
   );
 }

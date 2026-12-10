@@ -67,9 +67,30 @@ function CampoPergunta({ p, valor }: { p: Pergunta; valor?: string | string[] })
 }
 
 /** Respostas de um briefing para leitura (ficha do restaurante e área do cliente). */
+const DADOS_PUBLICOS: [string, string][] = [
+  ["_restaurante", "Restaurante"],
+  ["_contato", "Contato"],
+  ["_instagram", "Instagram"],
+  ["_cidade", "Cidade"],
+];
+
 export function RespostasBriefing({ def, respostas }: { def: DefinicaoBriefing; respostas: Respostas }) {
+  const dados = DADOS_PUBLICOS.filter(([id]) => typeof respostas[id] === "string" && respostas[id]);
   return (
     <div className="space-y-5">
+      {dados.length > 0 && (
+        <section>
+          <h3 className="mb-2 text-sm font-extrabold tracking-wide text-cinza uppercase">Dados informados no link</h3>
+          <dl className="space-y-3">
+            {dados.map(([id, rotulo]) => (
+              <div key={id}>
+                <dt className="text-xs font-bold text-cinza">{rotulo}</dt>
+                <dd className="text-sm">{respostas[id] as string}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+      )}
       {def.secoes.map((s) => (
         <section key={s.titulo}>
           <h3 className="mb-2 text-sm font-extrabold tracking-wide text-cinza uppercase">{s.titulo}</h3>

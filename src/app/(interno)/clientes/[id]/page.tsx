@@ -48,6 +48,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
       <div className="mt-2 mb-4 flex flex-wrap items-baseline gap-3">
         <h1 className="text-2xl font-extrabold">{c.nome}</h1>
         <span className="text-cinza">{TIPOS_RESTAURANTE[c.tipo]}{c.cidade ? ` · ${c.cidade}` : ""} · {STATUS_CLIENTE[c.status]}</span>
+        {c.avulso && <span className="selo bg-marfim-escuro">Sessão avulsa</span>}
         {c.instagram && (
           <a className="text-sm font-bold text-vermelho underline" target="_blank" rel="noreferrer" href={`https://instagram.com/${c.instagram.replace(/^@/, "")}`}>
             {c.instagram.startsWith("@") ? c.instagram : `@${c.instagram}`}
@@ -86,6 +87,9 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
               <label className="rotulo" htmlFor="observacoes">Observações</label>
               <textarea className="campo min-h-24" id="observacoes" name="observacoes" defaultValue={c.observacoes ?? ""} />
             </div>
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="avulso" defaultChecked={c.avulso} /> Cliente de sessão avulsa (vê o convite para o plano mensal na área do cliente)
+            </label>
           </FormAcao>
         </div>
       )}

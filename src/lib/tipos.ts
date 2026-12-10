@@ -31,6 +31,7 @@ export type Cliente = {
   status: StatusCliente;
   responsavel_id: string | null;
   observacoes: string | null;
+  avulso: boolean;
   created_at: string;
 };
 
@@ -67,6 +68,7 @@ export type Lead = {
   motivo_perda: string | null;
   responsavel_id: string | null;
   cliente_id: string | null;
+  avulso: boolean;
   posicao: number;
   created_at: string;
   updated_at: string;
