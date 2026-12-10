@@ -1,6 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { emailsDoCliente } from "@/lib/pagamentos";
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -201,18 +202,18 @@ export async function registrarArquivoEntrega(entregaId: string, caminho: string
 export async function avisarEntrega(entregaId: string) {
   await exigirEquipe();
   const supabase = await createClient();
-  const { data: entrega } = await supabase.from("entregas").select("cliente_id, titulo").eq("id", entregaId).single();
+  const { data: entrega } = await supabase.from("entregas").select("cliente_id, titulo, token").eq("id", entregaId).single();
   if (!entrega) return { erro: "Entrega não encontrada." };
-  const { data: logins } = await supabase.from("profiles").select("email").eq("cliente_id", entrega.cliente_id).eq("perfil", "cliente");
-  const emails = (logins ?? []).map((l) => l.email as string).filter(Boolean);
   if (!process.env.RESEND_API_KEY) return { erro: "Avisos por e-mail ainda não estão ligados (falta a chave do Resend)." };
-  if (!emails.length) return { erro: "Este cliente não tem login na área do cliente." };
+  // Contatos com e-mail (aba Contatos) + logins da área do cliente. O link abre as fotos sem precisar de login.
+  const emails = await emailsDoCliente(entrega.cliente_id as string);
+  if (!emails.length) return { erro: "Nenhum e-mail cadastrado. Adicione um na aba Contatos ou use “Copiar link das fotos” e mande pelo WhatsApp." };
   await enviarEmail({
     para: emails,
     assunto: `Material pronto: ${entrega.titulo}`,
-    html: modeloEmail("Seu material está pronto", `"${entrega.titulo}" já está disponível para baixar na sua área do cliente.`, {
-      rotulo: "Baixar arquivos",
-      url: `${urlDoSistema()}/portal/entregas`,
+    html: modeloEmail("Seu material está pronto", `"${entrega.titulo}" já está disponível para ver e baixar.`, {
+      rotulo: "Ver e baixar as fotos",
+      url: `${urlDoSistema()}/e/${entrega.token}`,
     }),
   });
   await supabase.from("atividades").insert({ cliente_id: entrega.cliente_id, tipo: "email", descricao: `Aviso de entrega enviado: ${entrega.titulo}`, concluida_em: new Date().toISOString() });

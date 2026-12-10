@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // /api/cron se protege sozinha com o CRON_SECRET
-const ROTAS_PUBLICAS = ["/login", "/recuperar-senha", "/auth", "/p", "/briefing", "/api/cron"];
+const ROTAS_PUBLICAS = ["/login", "/recuperar-senha", "/auth", "/p", "/briefing", "/api/cron", "/e"];
 
 export async function proxy(request: NextRequest) {
   let response = NextResponse.next({ request });

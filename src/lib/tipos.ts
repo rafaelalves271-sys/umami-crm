@@ -154,6 +154,7 @@ export type Entrega = {
   titulo: string;
   descricao: string | null;
   link_externo: string | null;
+  token: string;
   created_at: string;
   arquivos: ArquivoEntrega[];
 };
