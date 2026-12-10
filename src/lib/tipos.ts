@@ -210,3 +210,23 @@ export type Proposta = {
   created_at: string;
   updated_at: string;
 };
+
+export type CategoriaGasto = {
+  id: string;
+  nome: string;
+  ordem: number;
+  ativo: boolean;
+};
+
+export type Gasto = {
+  id: string;
+  data: string;
+  descricao: string;
+  categoria_id: string | null;
+  valor: number;
+  forma_pagamento: string | null;
+  fixo: boolean;
+  pago: boolean;
+  observacoes: string | null;
+  created_at: string;
+};

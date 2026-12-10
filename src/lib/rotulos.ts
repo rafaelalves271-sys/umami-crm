@@ -167,3 +167,34 @@ export function totaisProposta(itens: { valor: number; quantidade: number; recor
 /** Texto inicial das condições de cada proposta nova. Edite na proposta antes de enviar. */
 export const CONDICOES_PADRAO = `Valores válidos até a data de validade desta proposta.`;
 
+
+export const FORMAS_PAGAMENTO: Record<string, string> = {
+  pix: "Pix",
+  cartao_credito: "Cartão de crédito",
+  cartao_debito: "Cartão de débito",
+  boleto: "Boleto",
+  transferencia: "Transferência",
+  dinheiro: "Dinheiro",
+  debito_automatico: "Débito automático",
+};
+
+export type EscopoFinanceiro = "empresa" | "pessoal";
+export const lerEscopo = (v: unknown): EscopoFinanceiro => (v === "pessoal" ? "pessoal" : "empresa");
+
+/** Criadas automaticamente na primeira vez que o administrador abre a aba Pessoal. */
+export const CATEGORIAS_PESSOAIS_PADRAO = [
+  "Moradia (aluguel, condomínio, IPTU)",
+  "Contas da casa (luz, água, gás, internet)",
+  "Mercado",
+  "Restaurantes e delivery",
+  "Transporte e carro",
+  "Saúde e plano de saúde",
+  "Educação e cursos",
+  "Lazer e viagens",
+  "Roupas e cuidados pessoais",
+  "Assinaturas e streaming",
+  "Cartão de crédito e empréstimos",
+  "Impostos (IR, IPVA)",
+  "Investimentos e reserva",
+  "Outros",
+];
