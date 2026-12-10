@@ -26,6 +26,7 @@ export default async function LayoutPortal({ children }: LayoutProps<"/portal">)
           <NavLink href="/portal/calendario">Calendário</NavLink>
           <NavLink href="/portal/entregas">Fotos e vídeos</NavLink>
           <NavLink href="/portal/relatorios">Relatórios</NavLink>
+          <NavLink href="/portal/briefings">Briefings</NavLink>
           <NavLink href="/portal/solicitacoes">Pedidos</NavLink>
         </nav>
       </header>
