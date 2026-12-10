@@ -10,6 +10,7 @@ import { criarEntrega, criarPost, criarSolicitacaoInterna } from "../../conteudo
 import { BotoesEntrega, EnviarParaEntrega, RemoverArquivo } from "./AcoesEntrega";
 import { FormRelatorio } from "./FormRelatorio";
 import { AcoesSolicitacao } from "./AcoesSolicitacao";
+import { BotoesRelatorio } from "./BotoesRelatorio";
 import { LISTA_BRIEFINGS, type Briefing } from "@/lib/briefings";
 import { RespostasBriefing } from "@/components/Briefing";
 
@@ -83,7 +84,10 @@ export async function AbaRelatorios({ clienteId }: { clienteId: string }) {
             <div>
               <p className="font-bold capitalize">{nomeMes(r.mes.slice(0, 7))}</p>
               {r.resumo && <p className="mt-1 text-sm whitespace-pre-line">{r.resumo}</p>}
-              <p className="mt-1 text-xs text-cinza">Publicado em {formatarData(r.created_at)}</p>
+              <p className="mt-1 text-xs text-cinza">
+                Publicado em {formatarData(r.created_at)} · {r.avisado_em ? `cliente avisado em ${formatarData(r.avisado_em, true)}` : "cliente ainda não avisado"}
+              </p>
+              <BotoesRelatorio relatorioId={r.id} linkPublico={`${urlDoSistema()}/r/${r.token}`} />
             </div>
             {links[r.arquivo_path] && <a className="btn-secundario" href={links[r.arquivo_path]} target="_blank" rel="noreferrer">Abrir PDF</a>}
           </li>
