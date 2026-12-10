@@ -22,7 +22,7 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 ### 1. Supabase
 
 1. Crie um projeto em [supabase.com](https://supabase.com) (região São Paulo, `sa-east-1`).
-2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): um por vez, em ordem de data (`20261209000000_…`, `20261209000001_…`, `20261209000002_…`, `20261209000003_…`, `20261209000004_…`, `20261209000005_…`, `20261209000006_…`, `20261209000007_…`, `20261209000008_…`, `20261209000009_…`).
+2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): um por vez, em ordem de data (`20261209000000_…`, `20261209000001_…`, `20261209000002_…`, `20261209000003_…`, `20261209000004_…`, `20261209000005_…`, `20261209000006_…`, `20261209000007_…`, `20261209000008_…`, `20261209000009_…`, `20261210000000_…`, `20261210000001_…`).
 3. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**. Só o administrador cria contas.
 4. Em **Authentication > URL Configuration**, coloque o endereço do sistema em **Site URL** (por exemplo `https://app.seudominio.com.br`) e adicione `https://app.seudominio.com.br/**` em **Redirect URLs**. O e-mail padrão de recuperação de senha já funciona com isso; o link volta para `/auth/confirmar`, que abre a tela de nova senha.
 5. Opcional: para e-mails com a marca da Umami e sem o limite de envio do Supabase, configure um SMTP próprio (por exemplo Resend) em **Authentication > Emails > SMTP Settings**.

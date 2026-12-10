@@ -1,3 +1,4 @@
+import { urlDoSistema } from "@/lib/email";
 import { createClient } from "@/lib/supabase/server";
 import { formatarTamanho, linksAssinados } from "@/lib/arquivos";
 import { FORMATOS, STATUS_SOLICITACAO, deslocarMes, formatarData, hojeIsoData, limitesMes, nomeMes } from "@/lib/rotulos";
@@ -163,7 +164,7 @@ export async function AbaEntregas({ clienteId }: { clienteId: string }) {
               </ul>
             )}
             <EnviarParaEntrega entregaId={e.id} clienteId={clienteId} />
-            <BotoesEntrega entregaId={e.id} titulo={e.titulo} />
+            <BotoesEntrega entregaId={e.id} titulo={e.titulo} linkPublico={`${urlDoSistema()}/e/${e.token}`} />
           </section>
         ))}
       </div>
