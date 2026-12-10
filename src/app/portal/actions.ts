@@ -81,3 +81,38 @@ export async function enviarBriefing(_: Estado, f: FormData): Promise<Estado> {
   revalidatePath("/portal", "layout");
   return { ok: "Briefing enviado. Obrigado! A equipe da Umami já recebeu suas respostas." };
 }
+
+const TITULO_PLANO_MENSAL = "Quero conhecer o plano mensal";
+
+/** Cliente avulso pede para conhecer o plano mensal (vira um pedido para a equipe). */
+export async function pedirPlanoMensal(_: Estado, f: FormData): Promise<Estado> {
+  const usuario = await exigirCliente();
+  const supabase = await createClient();
+  const { data: aberto } = await supabase
+    .from("solicitacoes")
+    .select("id")
+    .eq("titulo", TITULO_PLANO_MENSAL)
+    .neq("status", "concluida")
+    .limit(1)
+    .maybeSingle();
+  if (aberto) return { ok: "Já recebemos seu interesse. A equipe da Umami vai falar com você em breve!" };
+  const recado = String(f.get("recado") ?? "").trim().slice(0, 2000);
+  const { error } = await supabase.from("solicitacoes").insert({
+    cliente_id: usuario.cliente_id,
+    titulo: TITULO_PLANO_MENSAL,
+    descricao: recado || "Cliente de sessão avulsa pediu para conhecer o plano mensal pela área do cliente.",
+    status: "aberta",
+  });
+  if (error) return { erro: "Não foi possível enviar. Tente de novo." };
+  const { nomeCliente, emails } = await emailsDaEquipe(usuario.cliente_id);
+  await enviarEmail({
+    para: emails,
+    assunto: `🎯 ${nomeCliente} quer conhecer o plano mensal`,
+    html: modeloEmail(`${nomeCliente} quer conhecer o plano mensal`, recado || "O cliente de sessão avulsa clicou no convite da área do cliente.", {
+      rotulo: "Abrir a ficha",
+      url: `${urlDoSistema()}/clientes/${usuario.cliente_id}?aba=solicitacoes`,
+    }),
+  });
+  revalidatePath("/portal", "layout");
+  return { ok: "Recebemos seu interesse! A equipe da Umami vai falar com você em breve." };
+}

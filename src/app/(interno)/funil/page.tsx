@@ -8,6 +8,9 @@ import { Dialogo } from "@/components/Dialogo";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { criarLead } from "../actions";
 import { Quadro } from "./Quadro";
+import { urlDoSistema } from "@/lib/email";
+import type { Briefing } from "@/lib/briefings";
+import { BotaoCopiar } from "@/components/BotaoCopiar";
 
 export const metadata: Metadata = { title: "Funil" };
 
@@ -18,7 +21,7 @@ export default async function Funil({ searchParams }: PageProps<"/funil">) {
 
   // Fechados e perdidos aparecem por 30 dias; os abertos, sempre.
   const corte = diasAPartirDeAgoraIso(-30);
-  const [{ data: leads }, { data: atividades }, equipe] = await Promise.all([
+  const [{ data: leads }, { data: atividades }, equipe, { data: briefings }] = await Promise.all([
     supabase
       .from("leads")
       .select("*")
@@ -31,7 +34,9 @@ export default async function Funil({ searchParams }: PageProps<"/funil">) {
       .order("created_at", { ascending: false })
       .limit(500),
     listarEquipe(),
+    supabase.from("briefings").select("*").not("lead_id", "is", null).order("created_at", { ascending: false }).limit(300),
   ]);
+  const linkBriefing = `${urlDoSistema()}/briefing`;
 
   return (
     <div>
@@ -40,6 +45,8 @@ export default async function Funil({ searchParams }: PageProps<"/funil">) {
           <h1 className="text-2xl font-extrabold">Funil de vendas</h1>
           <p className="text-sm text-cinza">Arraste os cards entre as etapas. Ao soltar em Fechado, o restaurante vira cliente.</p>
         </div>
+        <div className="flex flex-wrap items-center gap-2">
+        <BotaoCopiar texto={linkBriefing} rotulo="Copiar link do briefing avulso" secundario />
         <Dialogo botao="+ Novo lead" titulo="Novo lead">
           <FormAcao acao={criarLead} botao="Criar lead" fecharDialogo>
             <Campo nome="restaurante" rotulo="Restaurante" obrigatorio />
@@ -56,12 +63,15 @@ export default async function Funil({ searchParams }: PageProps<"/funil">) {
             <Campo nome="data_followup" rotulo="Data do próximo contato" tipo="datetime-local" />
           </FormAcao>
         </Dialogo>
+        </div>
       </div>
       <Quadro
         leads={(leads ?? []) as Lead[]}
         atividades={(atividades ?? []) as Atividade[]}
         equipe={equipe}
         abrirLead={typeof lead === "string" ? lead : null}
+        briefings={(briefings ?? []) as Briefing[]}
+        linkBriefing={linkBriefing}
       />
     </div>
   );

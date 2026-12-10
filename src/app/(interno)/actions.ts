@@ -93,6 +93,7 @@ export async function atualizarLead(_: Estado, f: FormData): Promise<Estado> {
       origem: txt(f, "origem") ?? "outro",
       proximo_passo: txt(f, "proximo_passo"),
       responsavel_id: txt(f, "responsavel_id"),
+      avulso: f.get("avulso") === "on",
     })
     .eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };
@@ -181,6 +182,7 @@ export async function atualizarCliente(_: Estado, f: FormData): Promise<Estado> 
       status: txt(f, "status") ?? "ativo",
       responsavel_id: txt(f, "responsavel_id"),
       observacoes: txt(f, "observacoes"),
+      avulso: f.get("avulso") === "on",
     })
     .eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };

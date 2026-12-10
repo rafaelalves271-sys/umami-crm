@@ -11,7 +11,7 @@ export default async function InicioPortal() {
   const usuario = await exigirCliente();
   const supabase = await createClient();
   const hoje = hojeIsoData();
-  const [{ data: pendentes }, { data: proximos }, { data: relatorio }, { count: briefingsRedes }] = await Promise.all([
+  const [{ data: pendentes }, { data: proximos }, { data: relatorio }, { count: briefingsRedes }, { data: cliente }] = await Promise.all([
     supabase.from("posts").select("*").eq("status", "aguardando_aprovacao").order("data_publicacao"),
     supabase
       .from("posts")
@@ -23,6 +23,7 @@ export default async function InicioPortal() {
       .limit(8),
     supabase.from("relatorios").select("*").order("mes", { ascending: false }).limit(1).maybeSingle(),
     supabase.from("briefings").select("id", { count: "exact", head: true }).eq("tipo", "redes_sociais"),
+    supabase.from("clientes").select("avulso").eq("id", usuario.cliente_id).maybeSingle(),
   ]);
   const aAprovar = (pendentes ?? []) as Post[];
   const agenda = (proximos ?? []) as Post[];
@@ -35,7 +36,7 @@ export default async function InicioPortal() {
         <p className="text-cinza">Aqui você acompanha e aprova o conteúdo do seu restaurante.</p>
       </div>
 
-      {briefingsRedes === 0 && (
+      {briefingsRedes === 0 && !cliente?.avulso && (
         <Link href="/portal/briefings/redes-sociais" className="cartao flex flex-wrap items-center justify-between gap-3 border-vermelho/50 p-4 hover:border-vermelho">
           <div>
             <p className="font-extrabold">Conte sobre o seu restaurante</p>

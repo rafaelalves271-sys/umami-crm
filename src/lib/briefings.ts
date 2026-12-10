@@ -31,7 +31,8 @@ export type Respostas = Record<string, string | string[]>;
 
 export type Briefing = {
   id: string;
-  cliente_id: string;
+  cliente_id: string | null;
+  lead_id: string | null;
   tipo: TipoBriefing;
   respostas: Respostas;
   enviado_por: string | null;
