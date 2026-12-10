@@ -227,7 +227,7 @@ async function AbaContrato({ clienteId }: { clienteId: string }) {
           <div key={ct.id} className={`cartao p-4 ${ct.ativo ? "border-verde" : "opacity-70"}`}>
             <p className="font-bold">{ct.pacote} {ct.ativo ? <span className="selo ml-1 bg-verde/20">Ativo</span> : <span className="selo ml-1 bg-preto/10">Encerrado</span>}</p>
             <p className="text-2xl font-extrabold">{formatarMoeda(Number(ct.valor_mensal))}<span className="text-sm font-normal text-cinza">/mês</span></p>
-            <p className="text-sm text-cinza">Início {formatarData(ct.inicio)}{ct.renovacao ? ` · Renovação ${formatarData(ct.renovacao)}` : ""}</p>
+            <p className="text-sm text-cinza">Início {formatarData(ct.inicio)}{ct.renovacao ? ` · Renovação ${formatarData(ct.renovacao)}` : ""}{ct.ativo ? ` · Vence todo dia ${ct.dia_vencimento ?? 10}` : ""}</p>
           </div>
         ))}
       </div>
@@ -242,6 +242,7 @@ async function AbaContrato({ clienteId }: { clienteId: string }) {
             <Campo nome="inicio" rotulo="Início" tipo="date" padrao={atual?.inicio} />
             <Campo nome="renovacao" rotulo="Renovação" tipo="date" padrao={atual?.renovacao} />
           </div>
+          <Campo nome="dia_vencimento" rotulo="Dia do vencimento da mensalidade" tipo="number" padrao={atual?.dia_vencimento ?? 10} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ativo" defaultChecked={atual ? atual.ativo : true} /> Contrato ativo</label>
         </FormAcao>
       </aside>
