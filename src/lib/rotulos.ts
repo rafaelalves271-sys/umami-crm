@@ -177,3 +177,24 @@ export const FORMAS_PAGAMENTO: Record<string, string> = {
   dinheiro: "Dinheiro",
   debito_automatico: "Débito automático",
 };
+
+export type EscopoFinanceiro = "empresa" | "pessoal";
+export const lerEscopo = (v: unknown): EscopoFinanceiro => (v === "pessoal" ? "pessoal" : "empresa");
+
+/** Criadas automaticamente na primeira vez que o administrador abre a aba Pessoal. */
+export const CATEGORIAS_PESSOAIS_PADRAO = [
+  "Moradia (aluguel, condomínio, IPTU)",
+  "Contas da casa (luz, água, gás, internet)",
+  "Mercado",
+  "Restaurantes e delivery",
+  "Transporte e carro",
+  "Saúde e plano de saúde",
+  "Educação e cursos",
+  "Lazer e viagens",
+  "Roupas e cuidados pessoais",
+  "Assinaturas e streaming",
+  "Cartão de crédito e empréstimos",
+  "Impostos (IR, IPVA)",
+  "Investimentos e reserva",
+  "Outros",
+];

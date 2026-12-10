@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
+import type { EscopoFinanceiro } from "@/lib/rotulos";
 import { copiarFixos, excluirGasto, marcarPago } from "../financeiro-actions";
 
 export function BotaoPago({ id, pago }: { id: string; pago: boolean }) {
@@ -34,7 +35,7 @@ export function BotaoExcluirGasto({ id, descricao }: { id: string; descricao: st
   );
 }
 
-export function BotaoCopiarFixos({ mes }: { mes: string }) {
+export function BotaoCopiarFixos({ mes, escopo }: { mes: string; escopo: EscopoFinanceiro }) {
   const [pendente, iniciar] = useTransition();
   const [aviso, setAviso] = useState<string>();
   return (
@@ -45,7 +46,7 @@ export function BotaoCopiarFixos({ mes }: { mes: string }) {
         className="btn-secundario"
         title="Copia para este mês os gastos marcados como fixos no mês anterior"
         onClick={() => iniciar(async () => {
-          const r = await copiarFixos(mes);
+          const r = await copiarFixos(mes, escopo);
           setAviso(r.erro ?? r.ok);
         })}
       >

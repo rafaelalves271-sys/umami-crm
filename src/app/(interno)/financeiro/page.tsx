@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { exigirAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { FORMAS_PAGAMENTO, deslocarMes, formatarData, formatarMoeda, hojeIsoData, lerMes, limitesMes, nomeMes } from "@/lib/rotulos";
+import { CATEGORIAS_PESSOAIS_PADRAO, FORMAS_PAGAMENTO, deslocarMes, lerEscopo, type EscopoFinanceiro, formatarData, formatarMoeda, hojeIsoData, lerMes, limitesMes, nomeMes } from "@/lib/rotulos";
 import type { CategoriaGasto, Gasto } from "@/lib/tipos";
 import { Dialogo } from "@/components/Dialogo";
 import { FormAcao } from "@/components/FormAcao";
@@ -13,15 +13,17 @@ export const metadata: Metadata = { title: "Financeiro" };
 
 const MESES_HISTORICO = 6;
 
-function FormGasto({ g, categorias, dataPadrao }: { g?: Gasto; categorias: CategoriaGasto[]; dataPadrao: string }) {
+function FormGasto({ g, categorias, dataPadrao, escopo }: { g?: Gasto; categorias: CategoriaGasto[]; dataPadrao: string; escopo: EscopoFinanceiro }) {
   const k = g?.id ?? "novo";
   const opcoes = categorias.filter((c) => c.ativo || c.id === g?.categoria_id);
   return (
     <FormAcao acao={salvarGasto} limparAoSalvar={!g} fecharDialogo>
       {g && <input type="hidden" name="id" value={g.id} />}
+      <input type="hidden" name="escopo" value={escopo} />
       <div>
         <label className="rotulo" htmlFor={`descricao-${k}`}>Descrição</label>
-        <input className="campo" id={`descricao-${k}`} name="descricao" defaultValue={g?.descricao} required placeholder="Ex.: Adobe Creative Cloud" />
+        <input className="campo" id={`descricao-${k}`} name="descricao" defaultValue={g?.descricao} required
+          placeholder={escopo === "pessoal" ? "Ex.: Conta de luz" : "Ex.: Adobe Creative Cloud"} />
       </div>
       <div className="grid grid-cols-2 gap-3">
         <div>
@@ -62,11 +64,12 @@ function FormGasto({ g, categorias, dataPadrao }: { g?: Gasto; categorias: Categ
   );
 }
 
-function FormCategoria({ c }: { c?: CategoriaGasto }) {
+function FormCategoria({ c, escopo }: { c?: CategoriaGasto; escopo: EscopoFinanceiro }) {
   const k = c?.id ?? "nova";
   return (
     <FormAcao acao={salvarCategoria} limparAoSalvar={!c} fecharDialogo>
       {c && <input type="hidden" name="id" value={c.id} />}
+      <input type="hidden" name="escopo" value={escopo} />
       <div className="grid grid-cols-[1fr_90px] gap-3">
         <div>
           <label className="rotulo" htmlFor={`cat-nome-${k}`}>Nome</label>
@@ -83,17 +86,30 @@ function FormCategoria({ c }: { c?: CategoriaGasto }) {
 }
 
 export default async function Financeiro({ searchParams }: PageProps<"/financeiro">) {
-  await exigirAdmin();
+  const usuario = await exigirAdmin();
   const sp = await searchParams;
   const mes = lerMes(sp.mes);
+  const escopo = lerEscopo(sp.aba);
+  const pessoal = escopo === "pessoal";
+  const url = (m: string) => `/financeiro?${pessoal ? "aba=pessoal&" : ""}mes=${m}`;
   const anterior = deslocarMes(mes, -1);
   const primeiro = deslocarMes(mes, -(MESES_HISTORICO - 1));
   const { inicio, fim } = limitesMes(mes);
 
   const supabase = await createClient();
+  // Na primeira visita à aba Pessoal, cria as categorias pessoais padrão
+  if (pessoal) {
+    const { count } = await supabase.from("categorias_gasto").select("id", { count: "exact", head: true }).eq("escopo", "pessoal");
+    if (count === 0) {
+      await supabase.from("categorias_gasto").insert(
+        CATEGORIAS_PESSOAIS_PADRAO.map((nome, i) => ({ nome, ordem: i === CATEGORIAS_PESSOAIS_PADRAO.length - 1 ? 99 : i + 1, escopo, dono_id: usuario.id })),
+      );
+    }
+  }
+  // O RLS garante que a aba Pessoal só traz as despesas do próprio administrador logado
   const [{ data: dg }, { data: dc }] = await Promise.all([
-    supabase.from("gastos").select("*").gte("data", limitesMes(primeiro).inicio).lte("data", fim).order("data", { ascending: false }).order("created_at", { ascending: false }),
-    supabase.from("categorias_gasto").select("*").order("ordem").order("nome"),
+    supabase.from("gastos").select("*").eq("escopo", escopo).gte("data", limitesMes(primeiro).inicio).lte("data", fim).order("data", { ascending: false }).order("created_at", { ascending: false }),
+    supabase.from("categorias_gasto").select("*").eq("escopo", escopo).order("ordem").order("nome"),
   ]);
   const todos = (dg ?? []) as Gasto[];
   const categorias = (dc ?? []) as CategoriaGasto[];
@@ -137,25 +153,31 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-extrabold">Financeiro</h1>
-          <p className="text-sm text-cinza">Gastos da empresa. Só o administrador vê esta área.</p>
+          <p className="text-sm text-cinza">
+            {pessoal ? "Suas despesas pessoais (pessoa física). Só você vê esta aba." : "Gastos da empresa. Só o administrador vê esta área."}
+          </p>
+          <nav className="mt-3 inline-flex rounded-full border border-linha bg-white p-1 text-sm font-bold">
+            <Link href={`/financeiro?mes=${mes}`} className={`rounded-full px-4 py-1.5 ${pessoal ? "text-cinza hover:text-preto" : "bg-preto text-marfim"}`}>Empresa</Link>
+            <Link href={`/financeiro?aba=pessoal&mes=${mes}`} className={`rounded-full px-4 py-1.5 ${pessoal ? "bg-preto text-marfim" : "text-cinza hover:text-preto"}`}>Pessoal</Link>
+          </nav>
         </div>
         <div className="flex items-center gap-2">
-          <Link className="btn-secundario" href={`/financeiro?mes=${anterior}`} aria-label="Mês anterior">←</Link>
+          <Link className="btn-secundario" href={url(anterior)} aria-label="Mês anterior">←</Link>
           <span className="min-w-40 text-center font-extrabold capitalize">{nomeMes(mes)}</span>
-          <Link className="btn-secundario" href={`/financeiro?mes=${deslocarMes(mes, 1)}`} aria-label="Próximo mês">→</Link>
+          <Link className="btn-secundario" href={url(deslocarMes(mes, 1))} aria-label="Próximo mês">→</Link>
         </div>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <Dialogo botao="+ Novo gasto" titulo="Novo gasto">
-          <FormGasto categorias={categorias} dataPadrao={dataPadrao} />
+        <Dialogo botao="+ Novo gasto" titulo={pessoal ? "Nova despesa pessoal" : "Novo gasto da empresa"}>
+          <FormGasto categorias={categorias} dataPadrao={dataPadrao} escopo={escopo} />
         </Dialogo>
-        <BotaoCopiarFixos mes={mes} />
-        <a className="btn-secundario" href={`/financeiro/planilha?mes=${mes}`}>Baixar planilha do mês</a>
+        <BotaoCopiarFixos mes={mes} escopo={escopo} />
+        <a className="btn-secundario" href={`/financeiro/planilha?${pessoal ? "aba=pessoal&" : ""}mes=${mes}`}>Baixar planilha do mês</a>
       </div>
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Numero rotulo="Total gasto no mês" valor={formatarMoeda(total)} destaque />
+        <Numero rotulo={pessoal ? "Total das despesas pessoais" : "Total gasto no mês"} valor={formatarMoeda(total)} destaque />
         <Numero
           rotulo={`Comparado a ${nomeMes(anterior).split(" ")[0]} (${formatarMoeda(totalAnterior)})`}
           valor={variacao == null ? "—" : `${variacao > 0 ? "+" : ""}${variacao.toFixed(0)}%`}
@@ -195,7 +217,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
           <h2 className="mb-3 font-extrabold">Últimos {MESES_HISTORICO} meses</h2>
           <div className="flex h-44 items-end gap-2">
             {historico.map((h) => (
-              <Link key={h.mes} href={`/financeiro?mes=${h.mes}`} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${nomeMes(h.mes)}: ${formatarMoeda(h.total)}`}>
+              <Link key={h.mes} href={url(h.mes)} className="flex h-full flex-1 flex-col items-center justify-end gap-1" title={`${nomeMes(h.mes)}: ${formatarMoeda(h.total)}`}>
                 <span className="text-[10px] font-bold text-cinza">{h.total ? formatarMoeda(h.total).replace(/,\d\d$/, "") : ""}</span>
                 <span
                   className={`block w-full rounded-t-lg ${h.mes === mes ? "bg-vermelho" : "bg-linha"}`}
@@ -244,7 +266,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
                     <td className="px-4 py-2 whitespace-nowrap">
                       <span className="flex gap-3">
                         <Dialogo botao="Editar" titulo="Editar gasto" classeBotao="text-sm text-cinza underline">
-                          <FormGasto g={g} categorias={categorias} dataPadrao={dataPadrao} />
+                          <FormGasto g={g} categorias={categorias} dataPadrao={dataPadrao} escopo={escopo} />
                         </Dialogo>
                         <BotaoExcluirGasto id={g.id} descricao={g.descricao} />
                       </span>
@@ -268,7 +290,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
         <div className="mb-2 flex items-center justify-between">
           <h2 className="text-sm font-extrabold tracking-wide text-cinza uppercase">Categorias</h2>
           <Dialogo botao="+ Nova categoria" titulo="Nova categoria" classeBotao="btn-secundario">
-            <FormCategoria />
+            <FormCategoria escopo={escopo} />
           </Dialogo>
         </div>
         <ul className="flex flex-wrap gap-2">
@@ -276,7 +298,7 @@ export default async function Financeiro({ searchParams }: PageProps<"/financeir
             <li key={c.id} className={`flex items-center gap-2 rounded-full border border-linha bg-white px-3 py-1 text-sm ${c.ativo ? "" : "opacity-50"}`}>
               {c.nome}
               <Dialogo botao="editar" titulo={`Editar ${c.nome}`} classeBotao="text-xs text-cinza underline">
-                <FormCategoria c={c} />
+                <FormCategoria c={c} escopo={escopo} />
               </Dialogo>
             </li>
           ))}

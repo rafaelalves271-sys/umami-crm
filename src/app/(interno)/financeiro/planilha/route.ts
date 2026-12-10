@@ -1,17 +1,18 @@
 import { type NextRequest } from "next/server";
 import { exigirAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { FORMAS_PAGAMENTO, lerMes, limitesMes } from "@/lib/rotulos";
+import { FORMAS_PAGAMENTO, lerEscopo, lerMes, limitesMes } from "@/lib/rotulos";
 
-/** Planilha (CSV para Excel / Google Planilhas) com os gastos do mês. Só para o administrador. */
+/** Planilha (CSV para Excel / Google Planilhas) com os gastos do mês (empresa ou pessoal). Só para o administrador. */
 export async function GET(request: NextRequest) {
   await exigirAdmin();
   const mes = lerMes(request.nextUrl.searchParams.get("mes"));
+  const escopo = lerEscopo(request.nextUrl.searchParams.get("aba"));
   const { inicio, fim } = limitesMes(mes);
   const supabase = await createClient();
   const [{ data: gastos }, { data: categorias }] = await Promise.all([
-    supabase.from("gastos").select("*").gte("data", inicio).lte("data", fim).order("data"),
-    supabase.from("categorias_gasto").select("id, nome"),
+    supabase.from("gastos").select("*").eq("escopo", escopo).gte("data", inicio).lte("data", fim).order("data"),
+    supabase.from("categorias_gasto").select("id, nome").eq("escopo", escopo),
   ]);
   const nomeCat = new Map((categorias ?? []).map((c) => [c.id as string, c.nome as string]));
 
@@ -39,7 +40,7 @@ export async function GET(request: NextRequest) {
   return new Response(csv, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",
-      "Content-Disposition": `attachment; filename="gastos-${mes}.csv"`,
+      "Content-Disposition": `attachment; filename="${escopo === "pessoal" ? "despesas-pessoais" : "gastos-empresa"}-${mes}.csv"`,
       "Cache-Control": "no-store",
     },
   });
