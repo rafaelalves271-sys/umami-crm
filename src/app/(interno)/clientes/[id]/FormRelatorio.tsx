@@ -28,7 +28,7 @@ export function FormRelatorio({ clienteId, mesPadrao }: { clienteId: string; mes
           return r;
         }}
       />
-      <p className="text-xs text-cinza">Se já existir relatório neste mês, ele é substituído.</p>
+      <p className="text-xs text-cinza">Ao publicar, o cliente recebe um e-mail automático (contatos e logins) com o link do relatório. Se já existir relatório neste mês, ele é substituído.</p>
     </div>
   );
 }

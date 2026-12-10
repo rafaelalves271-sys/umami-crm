@@ -123,6 +123,8 @@ export type Relatorio = {
   mes: string;
   arquivo_path: string;
   resumo: string | null;
+  token: string;
+  avisado_em: string | null;
   created_at: string;
 };
 

@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { emailsDoCliente } from "@/lib/pagamentos";
+import { nomeMes } from "@/lib/rotulos";
 import { redirect } from "next/navigation";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -128,22 +129,44 @@ export async function registrarRelatorio(clienteId: string, mes: string, caminho
   if (error) return { erro: "Não foi possível publicar o relatório." };
   if (antigo && antigo.arquivo_path !== caminho) await supabase.storage.from("relatorios").remove([antigo.arquivo_path as string]);
 
-  const [{ data: cliente }, { data: logins }] = await Promise.all([
-    supabase.from("clientes").select("nome").eq("id", clienteId).single(),
-    supabase.from("profiles").select("email").eq("cliente_id", clienteId).eq("perfil", "cliente"),
-  ]);
   await supabase.from("atividades").insert({ cliente_id: clienteId, tipo: "nota", descricao: `Relatório de ${mes.split("-").reverse().join("/")} publicado`, concluida_em: new Date().toISOString() });
+  // Aviso automático ao publicar
+  const { data: novo } = await supabase.from("relatorios").select("id").eq("cliente_id", clienteId).eq("mes", `${mes}-01`).single();
+  const aviso = novo ? await enviarAvisoRelatorio(novo.id as string) : { erro: "" };
+  revalidarCliente(clienteId);
+  return aviso.ok ? { ok: `Relatório publicado. ${aviso.ok}` } : { ok: `Relatório publicado, mas o cliente não foi avisado: ${aviso.erro}` };
+}
+
+/** Manda (ou reenvia) o e-mail do relatório para os contatos e logins do cliente, com link que abre sem login. */
+async function enviarAvisoRelatorio(relatorioId: string): Promise<{ ok?: string; erro?: string }> {
+  const supabase = await createClient();
+  const { data: r } = await supabase.from("relatorios").select("cliente_id, mes, token, resumo").eq("id", relatorioId).single();
+  if (!r) return { erro: "Relatório não encontrado." };
+  if (!process.env.RESEND_API_KEY) return { erro: "avisos por e-mail ainda não estão ligados (falta a chave do Resend)." };
+  const emails = await emailsDoCliente(r.cliente_id as string);
+  if (!emails.length) return { erro: "nenhum e-mail cadastrado. Adicione um na aba Contatos ou copie o link e mande pelo WhatsApp." };
+  const { data: cliente } = await supabase.from("clientes").select("nome").eq("id", r.cliente_id).single();
+  const mesTexto = nomeMes((r.mes as string).slice(0, 7));
   await enviarEmail({
-    para: (logins ?? []).map((l) => l.email as string).filter(Boolean),
-    assunto: `Seu relatório mensal está disponível`,
+    para: emails,
+    assunto: `Seu relatório de ${mesTexto} está disponível`,
     html: modeloEmail(
       "Relatório do mês publicado",
-      `O relatório de ${mes.split("-").reverse().join("/")} ${cliente?.nome ? `do ${cliente.nome} ` : ""}já está na sua área do cliente.`,
-      { rotulo: "Ver relatório", url: `${urlDoSistema()}/portal/relatorios` },
+      `O relatório de ${mesTexto}${cliente?.nome ? ` do ${cliente.nome}` : ""} já está pronto.${r.resumo ? ` ${r.resumo}` : ""}`,
+      { rotulo: "Ver relatório", url: `${urlDoSistema()}/r/${r.token}` },
     ),
   });
-  revalidarCliente(clienteId);
-  return { ok: "Relatório publicado." };
+  await supabase.from("relatorios").update({ avisado_em: new Date().toISOString() }).eq("id", relatorioId);
+  await supabase.from("atividades").insert({ cliente_id: r.cliente_id, tipo: "email", descricao: `Aviso do relatório de ${mesTexto} enviado`, concluida_em: new Date().toISOString() });
+  return { ok: `Aviso enviado para ${emails.length} e-mail(s).` };
+}
+
+export async function avisarRelatorio(relatorioId: string) {
+  await exigirEquipe();
+  const r = await enviarAvisoRelatorio(relatorioId);
+  const { data } = await (await createClient()).from("relatorios").select("cliente_id").eq("id", relatorioId).maybeSingle();
+  if (data) revalidarCliente(data.cliente_id as string);
+  return r.ok ? r : { erro: `Não enviado: ${r.erro}` };
 }
 
 // ------------------------------------------------------------ Solicitações
