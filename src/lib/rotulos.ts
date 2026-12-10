@@ -167,3 +167,13 @@ export function totaisProposta(itens: { valor: number; quantidade: number; recor
 /** Texto inicial das condições de cada proposta nova. Edite na proposta antes de enviar. */
 export const CONDICOES_PADRAO = `Valores válidos até a data de validade desta proposta.`;
 
+
+export const FORMAS_PAGAMENTO: Record<string, string> = {
+  pix: "Pix",
+  cartao_credito: "Cartão de crédito",
+  cartao_debito: "Cartão de débito",
+  boleto: "Boleto",
+  transferencia: "Transferência",
+  dinheiro: "Dinheiro",
+  debito_automatico: "Débito automático",
+};
