@@ -2,13 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { exigirAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { ETAPAS, NOME_ETAPA, STATUS_POST, diasAPartirDeAgoraIso, formatarData, formatarMoeda, hojeIsoData, limitesMes, nomeMes } from "@/lib/rotulos";
-import type { EtapaFunil, StatusPost } from "@/lib/tipos";
+import { ETAPAS, FORMATOS, NOME_ETAPA, STATUS_POST, STATUS_SOLICITACAO, diasAPartirDeAgoraIso, formatarData, formatarMoeda, hojeIsoData, limitesMes, nomeMes } from "@/lib/rotulos";
+import type { EtapaFunil, FormatoPost, StatusPost, StatusSolicitacao } from "@/lib/tipos";
 
 export const metadata: Metadata = { title: "Painel" };
 
-export default async function Painel() {
+export default async function Painel({ searchParams }: PageProps<"/painel">) {
   await exigirAdmin();
+  const { lista } = await searchParams;
+  const aberta = typeof lista === "string" && (lista === "solicitacoes" || Object.hasOwn(STATUS_POST, lista)) ? lista : null;
   const supabase = await createClient();
   const hoje = hojeIsoData();
   const mes = hoje.slice(0, 7);
@@ -106,17 +108,32 @@ export default async function Painel() {
               </div>
               <ul className="mt-3 grid grid-cols-2 gap-1 text-sm">
                 {statusMes.map((x) => (
-                  <li key={x.s} className="flex items-center gap-2">
-                    <span className={`inline-block h-3 w-3 rounded-full ${STATUS_POST[x.s].classe}`} />
-                    {STATUS_POST[x.s].nome}: <span className="font-bold">{x.qtd}</span>
+                  <li key={x.s}>
+                    <Link
+                      href={aberta === x.s ? "/painel" : `/painel?lista=${x.s}#lista`}
+                      scroll={false}
+                      className={`-mx-1 flex items-center gap-2 rounded-lg px-1 py-0.5 hover:bg-marfim ${aberta === x.s ? "bg-marfim font-bold" : ""}`}
+                    >
+                      <span className={`inline-block h-3 w-3 rounded-full ${STATUS_POST[x.s].classe}`} />
+                      {STATUS_POST[x.s].nome}: <span className="font-bold underline decoration-linha underline-offset-2">{x.qtd}</span>
+                    </Link>
                   </li>
                 ))}
               </ul>
             </>
           )}
-          <p className="mt-4 text-sm text-cinza">Solicitações em aberto: <span className="font-bold text-preto">{solicitacoes.count ?? 0}</span></p>
+          <Link
+            href={aberta === "solicitacoes" ? "/painel" : "/painel?lista=solicitacoes#lista"}
+            scroll={false}
+            className={`-mx-1 mt-4 inline-block rounded-lg px-1 py-0.5 text-sm text-cinza hover:bg-marfim ${aberta === "solicitacoes" ? "bg-marfim" : ""}`}
+          >
+            Solicitações em aberto: <span className="font-bold text-preto underline decoration-linha underline-offset-2">{solicitacoes.count ?? 0}</span>
+          </Link>
+          <p className="mt-2 text-xs text-cinza">Clique em um número para ver a lista de todos os clientes.</p>
         </section>
       </div>
+
+      {aberta && <ListaDetalhe tipo={aberta} inicio={inicio} fim={fim} />}
 
       <section>
         <h2 className="mb-2 text-sm font-extrabold tracking-wide text-cinza uppercase">Artes esperando o cliente ({parados.length})</h2>
@@ -168,5 +185,72 @@ function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; de
       <p className={`text-2xl font-extrabold ${destaque ? "text-vermelho" : ""}`}>{valor}</p>
       <p className="text-xs text-cinza">{rotulo}</p>
     </div>
+  );
+}
+
+type PostLista = { id: string; titulo: string; cliente_id: string; data_publicacao: string; formato: string; cliente: { nome: string } | null };
+type SolicitacaoLista = { id: string; titulo: string; cliente_id: string; status: StatusSolicitacao; created_at: string; cliente: { nome: string } | null };
+
+/** Lista de todos os clientes para o número clicado em "Conteúdo do mês". */
+async function ListaDetalhe({ tipo, inicio, fim }: { tipo: string; inicio: string; fim: string }) {
+  const supabase = await createClient();
+  const solicitacoes = tipo === "solicitacoes";
+  const titulo = solicitacoes ? "Solicitações em aberto" : `${STATUS_POST[tipo as StatusPost].nome} neste mês`;
+  let itens: { id: string; href: string; titulo: string; cliente: string; detalhe: string }[] = [];
+
+  if (solicitacoes) {
+    const { data } = await supabase
+      .from("solicitacoes")
+      .select("id, titulo, cliente_id, status, created_at, cliente:clientes!solicitacoes_cliente_id_fkey(nome)")
+      .neq("status", "concluida")
+      .order("created_at", { ascending: true });
+    itens = ((data ?? []) as unknown as SolicitacaoLista[]).map((s) => ({
+      id: s.id,
+      href: `/clientes/${s.cliente_id}?aba=solicitacoes`,
+      titulo: s.titulo,
+      cliente: s.cliente?.nome ?? "",
+      detalhe: `${STATUS_SOLICITACAO[s.status]} · aberta em ${formatarData(s.created_at)}`,
+    }));
+  } else {
+    const { data } = await supabase
+      .from("posts")
+      .select("id, titulo, cliente_id, data_publicacao, formato, cliente:clientes!posts_cliente_id_fkey(nome)")
+      .eq("status", tipo)
+      .gte("data_publicacao", inicio)
+      .lte("data_publicacao", fim)
+      .order("data_publicacao");
+    itens = ((data ?? []) as unknown as PostLista[]).map((p) => ({
+      id: p.id,
+      href: `/clientes/${p.cliente_id}/posts/${p.id}`,
+      titulo: p.titulo,
+      cliente: p.cliente?.nome ?? "",
+      detalhe: `${FORMATOS[p.formato as FormatoPost] ?? p.formato} · publicação ${formatarData(p.data_publicacao)}`,
+    }));
+  }
+
+  return (
+    <section id="lista" className="scroll-mt-4">
+      <div className="mb-2 flex items-baseline justify-between">
+        <h2 className="text-sm font-extrabold tracking-wide text-cinza uppercase">{titulo} ({itens.length})</h2>
+        <Link className="text-sm text-cinza underline" href="/painel" scroll={false}>Fechar lista</Link>
+      </div>
+      {itens.length === 0 ? (
+        <p className="text-sm text-cinza">Nada por aqui.</p>
+      ) : (
+        <ul className="divide-y divide-linha rounded-2xl border border-linha bg-white">
+          {itens.map((i) => (
+            <li key={i.id}>
+              <Link href={i.href} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-marfim/50">
+                <div>
+                  <p className="font-bold">{i.titulo}</p>
+                  <p className="text-cinza">{i.cliente}</p>
+                </div>
+                <span className="text-cinza">{i.detalhe}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }
