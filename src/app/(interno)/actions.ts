@@ -240,6 +240,17 @@ export async function excluirContrato(id: string, clienteId: string): Promise<Es
   return { ok: "Contrato excluído." };
 }
 
+/** Botão Ativo/Inativo da ficha. Inativo some da lista padrão e perde a área do cliente; nada é apagado. */
+export async function alterarAtivoCliente(id: string, ativo: boolean): Promise<Estado> {
+  await exigirEquipe();
+  const supabase = await createClient();
+  const { error } = await supabase.from("clientes").update({ status: ativo ? "ativo" : "encerrado" }).eq("id", id);
+  if (error) return { erro: "Não foi possível mudar o status." };
+  revalidatePath(`/clientes/${id}`);
+  revalidatePath("/clientes");
+  return { ok: ativo ? "Cliente ativado." : "Cliente desativado." };
+}
+
 /**
  * Exclui um cliente e tudo o que é dele: contratos, contatos, linha do tempo, posts e artes, entregas,
  * relatórios, briefings, solicitações, os logins da área do cliente e os arquivos enviados.

@@ -29,7 +29,7 @@ export const TIPOS_RESTAURANTE: Record<TipoRestaurante, string> = {
 export const STATUS_CLIENTE: Record<StatusCliente, string> = {
   ativo: "Ativo",
   pausado: "Pausado",
-  encerrado: "Encerrado",
+  encerrado: "Inativo",
 };
 
 export const TIPOS_ATIVIDADE: Record<TipoAtividade, string> = {

@@ -12,8 +12,18 @@ export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm>
   if (!email || !senha) return { erro: "Informe e-mail e senha." };
 
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password: senha });
-  if (error) return { erro: "E-mail ou senha incorretos." };
+  const { data, error } = await supabase.auth.signInWithPassword({ email, password: senha });
+  if (error || !data.user) return { erro: "E-mail ou senha incorretos." };
+
+  // Login de cliente desativado: não deixa entrar.
+  const { data: perfil } = await supabase.from("profiles").select("perfil, cliente_id").eq("id", data.user.id).maybeSingle();
+  if (perfil?.perfil === "cliente" && perfil.cliente_id) {
+    const { data: cliente } = await supabase.from("clientes").select("status").eq("id", perfil.cliente_id).maybeSingle();
+    if (!cliente || cliente.status === "encerrado") {
+      await supabase.auth.signOut();
+      return { erro: "O acesso a esta área do cliente está desativado. Fale com a Umami se precisar entrar." };
+    }
+  }
   redirect("/");
 }
 

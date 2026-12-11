@@ -7,6 +7,7 @@ export const metadata: Metadata = { title: "Entrar" };
 const ERROS: Record<string, string> = {
   perfil: "Seu login funcionou, mas o perfil não foi encontrado. Fale com o administrador.",
   "sem-restaurante": "Seu login ainda não está ligado a um restaurante. Peça para a Umami vincular sua conta.",
+  "cliente-inativo": "O acesso a esta área do cliente está desativado. Fale com a Umami se precisar entrar.",
   link: "O link expirou ou já foi usado. Peça um novo em \"Esqueci minha senha\".",
 };
 

@@ -29,7 +29,7 @@ export function BotaoExcluirCliente({ id, nome }: { id: string; nome: string }) 
           para a receita dos meses passados não mudar. Propostas e leads também ficam.
         </p>
         <p className="rounded-xl bg-vermelho/10 p-3 text-vermelho">
-          Isso não pode ser desfeito. Se o cliente só parou de trabalhar com vocês, prefira mudar o status para “Encerrado” na aba Dados.
+          Isso não pode ser desfeito. Se o cliente só parou de trabalhar com vocês, prefira desativar o cliente no botão “Ativo” ao lado do nome.
         </p>
         <div>
           <label className="rotulo" htmlFor="confirmar-exclusao">Para confirmar, digite o nome do cliente: <b>{nome}</b></label>
