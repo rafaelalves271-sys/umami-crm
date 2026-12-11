@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
+import { AppInstalavel } from "@/components/AppInstalavel";
 
 const nunito = Nunito({
   variable: "--font-nunito",
@@ -10,7 +11,9 @@ const nunito = Nunito({
 export const metadata: Metadata = {
   title: { default: "Umami", template: "%s · Umami" },
   description: "CRM e área do cliente da Umami Estúdio Criativo",
-  appleWebApp: { capable: true, title: "Umami", statusBarStyle: "black-translucent" },
+  applicationName: "Umami",
+  formatDetection: { telephone: false },
+  appleWebApp: { capable: true, title: "Umami", statusBarStyle: "black" },
 };
 
 export const viewport: Viewport = {
@@ -23,7 +26,10 @@ export const viewport: Viewport = {
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="pt-BR" className={`${nunito.variable} h-full antialiased`}>
-      <body className="min-h-full font-sans">{children}</body>
+      <body className="min-h-full font-sans">
+        {children}
+        <AppInstalavel />
+      </body>
     </html>
   );
 }
