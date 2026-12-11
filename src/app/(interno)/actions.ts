@@ -158,6 +158,7 @@ export async function criarCliente(_: Estado, f: FormData): Promise<Estado> {
       cidade: txt(f, "cidade"),
       instagram: txt(f, "instagram"),
       responsavel_id: txt(f, "responsavel_id") ?? usuario.id,
+      avulso: txt(f, "plano") === "avulso",
     })
     .select("id")
     .single();
@@ -245,21 +246,51 @@ export async function salvarContrato(_: Estado, f: FormData): Promise<Estado> {
   const pacote = txt(f, "pacote");
   if (!cliente_id || !pacote) return { erro: "Informe o pacote." };
   const supabase = await createClient();
+  const tipo = txt(f, "tipo") === "avulso" ? "avulso" : "mensal";
   const dados = {
     cliente_id,
     pacote,
+    tipo,
     valor_mensal: num(f, "valor_mensal") ?? 0,
     inicio: txt(f, "inicio") ?? new Date().toISOString().slice(0, 10),
-    renovacao: txt(f, "renovacao"),
+    renovacao: tipo === "avulso" ? null : txt(f, "renovacao"),
     ativo: f.get("ativo") === "on",
     dia_vencimento: Math.min(31, Math.max(1, Math.round(num(f, "dia_vencimento") ?? 10))),
   };
   const id = txt(f, "id");
-  const { error } = id
-    ? await supabase.from("contratos").update(dados).eq("id", id)
-    : await supabase.from("contratos").insert(dados);
-  if (error) return { erro: "Não foi possível salvar o contrato." };
+  const { data: salvo, error } = id
+    ? await supabase.from("contratos").update(dados).eq("id", id).select("id").single()
+    : await supabase.from("contratos").insert(dados).select("id").single();
+  if (error || !salvo) return { erro: "Não foi possível salvar o contrato." };
+
+  // Avulso: uma cobrança única em Pagamentos, na data do trabalho.
+  if (tipo === "avulso" && dados.valor_mensal > 0) {
+    const cobranca = {
+      cliente_id,
+      contrato_id: salvo.id,
+      tipo: "avulso",
+      descricao: `Avulso · ${pacote}`,
+      valor: dados.valor_mensal,
+      vencimento: dados.inicio,
+    };
+    const { data: existentes } = await supabase.from("pagamentos_clientes").select("id, pago_em").eq("contrato_id", salvo.id);
+    const lista = existentes ?? [];
+    const aberta = lista.find((p) => !p.pago_em);
+    if (aberta) await supabase.from("pagamentos_clientes").update(cobranca).eq("id", aberta.id);
+    else if (lista.length === 0) await supabase.from("pagamentos_clientes").insert(cobranca);
+  }
+
+  // Mantém a marcação do cliente (mensal ou avulso) de acordo com os contratos ativos.
+  const { data: ativos } = await supabase.from("contratos").select("tipo").eq("cliente_id", cliente_id).eq("ativo", true);
+  if (ativos && ativos.length > 0) {
+    const avulso = !ativos.some((ct) => ct.tipo !== "avulso");
+    await supabase.from("clientes").update({ avulso }).eq("id", cliente_id);
+  }
+
   revalidatePath(`/clientes/${cliente_id}`);
+  revalidatePath("/clientes");
+  revalidatePath("/pagamentos");
+  revalidatePath("/painel");
   return { ok: "Contrato salvo." };
 }
 

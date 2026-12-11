@@ -44,10 +44,14 @@ export type Contato = {
   email: string | null;
 };
 
+export type TipoContrato = "mensal" | "avulso";
+
 export type Contrato = {
   id: string;
   cliente_id: string;
   pacote: string;
+  /** mensal: valor por mês. avulso: valor único (fica em valor_mensal). */
+  tipo: TipoContrato;
   valor_mensal: number;
   inicio: string;
   renovacao: string | null;

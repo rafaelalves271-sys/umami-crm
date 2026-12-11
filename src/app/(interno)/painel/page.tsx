@@ -17,8 +17,8 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
   const { inicio, fim } = limitesMes(mes);
   const em30 = diasAPartirDeAgoraIso(30).slice(0, 10);
 
-  const [contratos, leads, aguardando, postsMes, solicitacoes, renovacoes, ganhos] = await Promise.all([
-    supabase.from("contratos").select("valor_mensal, cliente_id").eq("ativo", true),
+  const [contratos, leads, aguardando, postsMes, solicitacoes, renovacoes, ganhos, avulsosMes, cobrancasAvulsas, clientesAvulsos] = await Promise.all([
+    supabase.from("contratos").select("valor_mensal, cliente_id").eq("ativo", true).eq("tipo", "mensal"),
     supabase.from("leads").select("etapa, valor_estimado").not("etapa", "in", "(fechado,perdido)"),
     supabase
       .from("posts")
@@ -31,16 +31,24 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
       .from("contratos")
       .select("renovacao, pacote, valor_mensal, cliente_id, cliente:clientes!contratos_cliente_id_fkey(nome)")
       .eq("ativo", true)
+      .eq("tipo", "mensal")
       .gte("renovacao", hoje)
       .lte("renovacao", em30)
       .order("renovacao"),
     supabase.from("leads").select("etapa, valor_estimado").in("etapa", ["fechado", "perdido"]).gte("updated_at", `${inicio}T00:00:00-03:00`),
+    // Avulsos do mês: contratos avulsos com data neste mês + cobranças avulsas lançadas direto em Pagamentos.
+    supabase.from("contratos").select("valor_mensal").eq("tipo", "avulso").gte("inicio", inicio).lte("inicio", fim),
+    supabase.from("pagamentos_clientes").select("valor").eq("tipo", "avulso").is("contrato_id", null).gte("vencimento", inicio).lte("vencimento", fim),
+    supabase.from("clientes").select("id", { count: "exact", head: true }).eq("avulso", true).eq("status", "ativo"),
   ]);
 
   const ativos = contratos.data ?? [];
   const faturamento = ativos.reduce((s, c) => s + Number(c.valor_mensal ?? 0), 0);
   const clientesComContrato = new Set(ativos.map((c) => c.cliente_id)).size;
   const ticket = clientesComContrato ? faturamento / clientesComContrato : 0;
+  const avulsoMes =
+    (avulsosMes.data ?? []).reduce((s, c) => s + Number(c.valor_mensal ?? 0), 0) +
+    (cobrancasAvulsas.data ?? []).reduce((s, p) => s + Number(p.valor ?? 0), 0);
 
   const porEtapa = ETAPAS.filter((e) => e.id !== "fechado" && e.id !== "perdido").map((e) => {
     const lista = (leads.data ?? []).filter((l) => l.etapa === e.id);
@@ -66,10 +74,12 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
         <p className="text-cinza capitalize">{nomeMes(mes)}</p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <Numero rotulo="Faturamento mensal (contratos ativos)" valor={formatarMoeda(faturamento)} destaque />
-        <Numero rotulo="Clientes com contrato ativo" valor={String(clientesComContrato)} />
-        <Numero rotulo="Ticket médio por cliente" valor={formatarMoeda(ticket)} />
+      <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+        <Numero rotulo="Faturamento mensal (clientes mensais)" valor={formatarMoeda(faturamento)} destaque />
+        <Numero rotulo="Clientes mensais (contrato ativo)" valor={String(clientesComContrato)} />
+        <Numero rotulo="Ticket médio por cliente mensal" valor={formatarMoeda(ticket)} />
+        <Numero rotulo="Avulsos neste mês (valor único)" valor={formatarMoeda(avulsoMes)} destaque />
+        <Numero rotulo="Clientes avulsos" valor={String(clientesAvulsos.count ?? 0)} href="/clientes?plano=avulso" />
         <Numero rotulo="Em negociação no funil (por mês)" valor={formatarMoeda(pipeline)} />
       </div>
 
@@ -179,13 +189,15 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
   );
 }
 
-function Numero({ rotulo, valor, destaque }: { rotulo: string; valor: string; destaque?: boolean }) {
-  return (
-    <div className={`cartao p-4 ${destaque ? "border-vermelho" : ""}`}>
+function Numero({ rotulo, valor, destaque, href }: { rotulo: string; valor: string; destaque?: boolean; href?: string }) {
+  const conteudo = (
+    <>
       <p className={`text-2xl font-extrabold ${destaque ? "text-vermelho" : ""}`}>{valor}</p>
       <p className="text-xs text-cinza">{rotulo}</p>
-    </div>
+    </>
   );
+  const classe = `cartao block p-4 ${destaque ? "border-vermelho" : ""}`;
+  return href ? <Link href={href} className={`${classe} hover:bg-marfim/50`}>{conteudo}</Link> : <div className={classe}>{conteudo}</div>;
 }
 
 type PostLista = { id: string; titulo: string; cliente_id: string; data_publicacao: string; formato: string; cliente: { nome: string } | null };
