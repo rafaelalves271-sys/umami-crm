@@ -243,7 +243,10 @@ export type Gasto = {
 
 export type PagamentoCliente = {
   id: string;
-  cliente_id: string;
+  /** null quando o cliente foi excluído (o pagamento recebido fica no histórico) */
+  cliente_id: string | null;
+  /** nome guardado do cliente, preenchido quando o cliente é excluído */
+  cliente_nome: string | null;
   contrato_id: string | null;
   tipo: "mensalidade" | "avulso";
   descricao: string;

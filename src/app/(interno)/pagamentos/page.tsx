@@ -111,8 +111,17 @@ function Tabela({ lista, hoje, nomeCliente, comEmail, clientes, dataPadrao }: Da
               <tr key={p.id}>
                 <td className="px-4 py-2 whitespace-nowrap">{formatarData(p.vencimento)}</td>
                 <td className="px-4 py-2">
-                  <Link className="font-bold hover:underline" href={`/clientes/${p.cliente_id}`}>{nomeCliente.get(p.cliente_id) ?? "Cliente"}</Link>
-                  {!comEmail.has(p.cliente_id) && <p className="text-xs text-vermelho">Sem e-mail cadastrado</p>}
+                  {p.cliente_id ? (
+                    <>
+                      <Link className="font-bold hover:underline" href={`/clientes/${p.cliente_id}`}>{nomeCliente.get(p.cliente_id) ?? "Cliente"}</Link>
+                      {!comEmail.has(p.cliente_id) && <p className="text-xs text-vermelho">Sem e-mail cadastrado</p>}
+                    </>
+                  ) : (
+                    <>
+                      <span className="font-bold">{p.cliente_nome ?? "Cliente"}</span>
+                      <p className="text-xs text-cinza">Cliente excluído</p>
+                    </>
+                  )}
                 </td>
                 <td className="px-4 py-2">
                   {p.descricao}
@@ -135,9 +144,11 @@ function Tabela({ lista, hoje, nomeCliente, comEmail, clientes, dataPadrao }: Da
                 <td className="px-4 py-2 whitespace-nowrap">
                   <span className="flex flex-col items-start gap-1">
                     <BotaoRecebido id={p.id} pago={!!p.pago_em} />
-                    <Dialogo botao="Editar" titulo="Editar pagamento" classeBotao="text-sm text-cinza underline">
-                      <FormPagamento p={p} clientes={clientes} dataPadrao={dataPadrao} />
-                    </Dialogo>
+                    {p.cliente_id && (
+                      <Dialogo botao="Editar" titulo="Editar pagamento" classeBotao="text-sm text-cinza underline">
+                        <FormPagamento p={p} clientes={clientes} dataPadrao={dataPadrao} />
+                      </Dialogo>
+                    )}
                     <BotaoExcluirPagamento id={p.id} descricao={p.descricao} />
                   </span>
                 </td>

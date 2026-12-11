@@ -240,6 +240,69 @@ export async function excluirContrato(id: string, clienteId: string): Promise<Es
   return { ok: "Contrato excluído." };
 }
 
+/**
+ * Exclui um cliente e tudo o que é dele: contratos, contatos, linha do tempo, posts e artes, entregas,
+ * relatórios, briefings, solicitações, os logins da área do cliente e os arquivos enviados.
+ * Os pagamentos já recebidos continuam em Pagamentos (com o nome do cliente guardado), para não mexer
+ * na receita dos meses passados. Pagamentos não recebidos são apagados.
+ * Precisa do SQL supabase/migrations/20261211000001_excluir_cliente.sql.
+ */
+export async function excluirCliente(id: string, nomeDigitado: string): Promise<Estado> {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { data: cliente } = await supabase.from("clientes").select("id, nome").eq("id", id).maybeSingle();
+  if (!cliente) return { erro: "Cliente não encontrado." };
+  if (nomeDigitado.trim().toLowerCase() !== String(cliente.nome).trim().toLowerCase()) {
+    return { erro: "O nome digitado não confere com o nome do cliente." };
+  }
+
+  // 1. Pagamentos recebidos ficam no histórico com o nome do cliente guardado.
+  //    Se der erro aqui, o SQL desta funcionalidade ainda não foi rodado: paramos antes de apagar qualquer coisa.
+  const { error: erroNome } = await supabase
+    .from("pagamentos_clientes")
+    .update({ cliente_nome: cliente.nome })
+    .eq("cliente_id", id)
+    .not("pago_em", "is", null);
+  if (erroNome) {
+    return { erro: "Falta rodar o SQL “excluir_cliente.sql” no Supabase (SQL Editor) antes de excluir clientes. Nada foi apagado." };
+  }
+  // 2. Pagamentos não recebidos são apagados.
+  const { error: erroPend } = await supabase.from("pagamentos_clientes").delete().eq("cliente_id", id).is("pago_em", null);
+  if (erroPend) return { erro: "Não foi possível apagar os pagamentos pendentes do cliente. Nada foi excluído." };
+
+  // 3. Lista os logins da área do cliente antes de apagar (depois o vínculo some).
+  const admin = createAdminClient();
+  const { data: logins } = await admin.from("profiles").select("id").eq("cliente_id", id).eq("perfil", "cliente");
+
+  // 4. Apaga o cliente. O banco apaga junto contratos, contatos, atividades, posts, entregas, relatórios, briefings e solicitações.
+  const { error } = await supabase.from("clientes").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir o cliente." };
+
+  // 5. Remove os logins do cliente e os arquivos enviados (artes, entregas, relatórios). Se algo falhar aqui, o cliente já foi excluído.
+  for (const l of logins ?? []) await admin.auth.admin.deleteUser(l.id as string);
+  for (const bucket of ["artes", "entregas", "relatorios"]) {
+    const { data: pastas } = await admin.storage.from(bucket).list(id, { limit: 1000 });
+    const caminhos: string[] = [];
+    for (const item of pastas ?? []) {
+      if (item.id) {
+        caminhos.push(`${id}/${item.name}`);
+        continue;
+      }
+      const { data: arquivos } = await admin.storage.from(bucket).list(`${id}/${item.name}`, { limit: 1000 });
+      for (const a of arquivos ?? []) caminhos.push(`${id}/${item.name}/${a.name}`);
+    }
+    for (let i = 0; i < caminhos.length; i += 100) await admin.storage.from(bucket).remove(caminhos.slice(i, i + 100));
+  }
+
+  revalidatePath("/clientes");
+  revalidatePath("/pagamentos");
+  revalidatePath("/painel");
+  revalidatePath("/hoje");
+  revalidatePath("/calendario");
+  revalidatePath("/configuracoes");
+  redirect("/clientes");
+}
+
 export async function salvarContrato(_: Estado, f: FormData): Promise<Estado> {
   await exigirAdmin();
   const cliente_id = txt(f, "cliente_id");
