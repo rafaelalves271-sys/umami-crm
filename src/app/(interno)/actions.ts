@@ -216,6 +216,29 @@ export async function excluirContato(id: string, clienteId: string) {
   revalidatePath(`/clientes/${clienteId}`);
 }
 
+/**
+ * Exclui um contrato. Mensalidades já pagas e as atrasadas (vencidas e não pagas) ficam no histórico,
+ * só perdem o vínculo com o contrato. As mensalidades ainda não pagas que vencem de hoje em diante são apagadas.
+ */
+export async function excluirContrato(id: string, clienteId: string): Promise<Estado> {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const hoje = new Date().toISOString().slice(0, 10);
+  const { error: erroPagamentos } = await supabase
+    .from("pagamentos_clientes")
+    .delete()
+    .eq("contrato_id", id)
+    .is("pago_em", null)
+    .gte("vencimento", hoje);
+  if (erroPagamentos) return { erro: "Não foi possível apagar as mensalidades futuras do contrato." };
+  const { error } = await supabase.from("contratos").delete().eq("id", id);
+  if (error) return { erro: "Não foi possível excluir o contrato." };
+  revalidatePath(`/clientes/${clienteId}`);
+  revalidatePath("/pagamentos");
+  revalidatePath("/painel");
+  return { ok: "Contrato excluído." };
+}
+
 export async function salvarContrato(_: Estado, f: FormData): Promise<Estado> {
   await exigirAdmin();
   const cliente_id = txt(f, "cliente_id");

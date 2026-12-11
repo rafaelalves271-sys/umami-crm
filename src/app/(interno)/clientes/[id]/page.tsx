@@ -10,6 +10,7 @@ import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
+import { BotaoExcluirContrato } from "./BotaoExcluirContrato";
 import { AbaBriefings, AbaConteudo, AbaEntregas, AbaRelatorios, AbaSolicitacoes } from "./abas-conteudo";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
@@ -228,6 +229,9 @@ async function AbaContrato({ clienteId }: { clienteId: string }) {
             <p className="font-bold">{ct.pacote} {ct.ativo ? <span className="selo ml-1 bg-verde/20">Ativo</span> : <span className="selo ml-1 bg-preto/10">Encerrado</span>}</p>
             <p className="text-2xl font-extrabold">{formatarMoeda(Number(ct.valor_mensal))}<span className="text-sm font-normal text-cinza">/mês</span></p>
             <p className="text-sm text-cinza">Início {formatarData(ct.inicio)}{ct.renovacao ? ` · Renovação ${formatarData(ct.renovacao)}` : ""}{ct.ativo ? ` · Vence todo dia ${ct.dia_vencimento ?? 10}` : ""}</p>
+            <div className="mt-2 text-right">
+              <BotaoExcluirContrato id={ct.id} clienteId={clienteId} pacote={ct.pacote} />
+            </div>
           </div>
         ))}
       </div>
