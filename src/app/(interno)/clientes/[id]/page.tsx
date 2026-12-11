@@ -11,6 +11,7 @@ import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } f
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
 import { BotaoExcluirContrato } from "./BotaoExcluirContrato";
+import { CamposContrato } from "./CamposContrato";
 import { AbaBriefings, AbaConteudo, AbaEntregas, AbaRelatorios, AbaSolicitacoes } from "./abas-conteudo";
 
 export const metadata: Metadata = { title: "Ficha do cliente" };
@@ -49,7 +50,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
       <div className="mt-2 mb-4 flex flex-wrap items-baseline gap-3">
         <h1 className="text-2xl font-extrabold">{c.nome}</h1>
         <span className="text-cinza">{TIPOS_RESTAURANTE[c.tipo]}{c.cidade ? ` · ${c.cidade}` : ""} · {STATUS_CLIENTE[c.status]}</span>
-        {c.avulso && <span className="selo bg-marfim-escuro">Sessão avulsa</span>}
+        {c.avulso ? <span className="selo bg-marfim-escuro">Cliente avulso</span> : <span className="selo bg-verde/20">Cliente mensal</span>}
         {c.instagram && (
           <a className="text-sm font-bold text-vermelho underline" target="_blank" rel="noreferrer" href={`https://instagram.com/${c.instagram.replace(/^@/, "")}`}>
             {c.instagram.startsWith("@") ? c.instagram : `@${c.instagram}`}
@@ -89,7 +90,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
               <textarea className="campo min-h-24" id="observacoes" name="observacoes" defaultValue={c.observacoes ?? ""} />
             </div>
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" name="avulso" defaultChecked={c.avulso} /> Cliente de sessão avulsa (vê o convite para o plano mensal na área do cliente)
+              <input type="checkbox" name="avulso" defaultChecked={c.avulso} /> Cliente avulso (trabalho pontual, sem plano mensal; vê o convite para o plano mensal na área do cliente)
             </label>
           </FormAcao>
         </div>
@@ -226,9 +227,22 @@ async function AbaContrato({ clienteId }: { clienteId: string }) {
         {contratos.length === 0 && <p className="text-sm text-cinza">Nenhum contrato cadastrado.</p>}
         {contratos.map((ct) => (
           <div key={ct.id} className={`cartao p-4 ${ct.ativo ? "border-verde" : "opacity-70"}`}>
-            <p className="font-bold">{ct.pacote} {ct.ativo ? <span className="selo ml-1 bg-verde/20">Ativo</span> : <span className="selo ml-1 bg-preto/10">Encerrado</span>}</p>
-            <p className="text-2xl font-extrabold">{formatarMoeda(Number(ct.valor_mensal))}<span className="text-sm font-normal text-cinza">/mês</span></p>
-            <p className="text-sm text-cinza">Início {formatarData(ct.inicio)}{ct.renovacao ? ` · Renovação ${formatarData(ct.renovacao)}` : ""}{ct.ativo ? ` · Vence todo dia ${ct.dia_vencimento ?? 10}` : ""}</p>
+            <p className="font-bold">
+              {ct.pacote}{" "}
+              <span className="selo ml-1 bg-marfim-escuro">{ct.tipo === "avulso" ? "Avulso" : "Mensal"}</span>
+              {ct.ativo ? <span className="selo ml-1 bg-verde/20">Ativo</span> : <span className="selo ml-1 bg-preto/10">Encerrado</span>}
+            </p>
+            {ct.tipo === "avulso" ? (
+              <>
+                <p className="text-2xl font-extrabold">{formatarMoeda(Number(ct.valor_mensal))}<span className="text-sm font-normal text-cinza"> valor único</span></p>
+                <p className="text-sm text-cinza">Trabalho em {formatarData(ct.inicio)}</p>
+              </>
+            ) : (
+              <>
+                <p className="text-2xl font-extrabold">{formatarMoeda(Number(ct.valor_mensal))}<span className="text-sm font-normal text-cinza">/mês</span></p>
+                <p className="text-sm text-cinza">Início {formatarData(ct.inicio)}{ct.renovacao ? ` · Renovação ${formatarData(ct.renovacao)}` : ""}{ct.ativo ? ` · Vence todo dia ${ct.dia_vencimento ?? 10}` : ""}</p>
+              </>
+            )}
             <div className="mt-2 text-right">
               <BotaoExcluirContrato id={ct.id} clienteId={clienteId} pacote={ct.pacote} />
             </div>
@@ -240,13 +254,7 @@ async function AbaContrato({ clienteId }: { clienteId: string }) {
         <FormAcao acao={salvarContrato} limparAoSalvar={!atual}>
           <input type="hidden" name="cliente_id" value={clienteId} />
           {atual && <input type="hidden" name="id" value={atual.id} />}
-          <Campo nome="pacote" rotulo="Pacote" padrao={atual?.pacote} placeholder="Social media + 1 vídeo/mês" obrigatorio />
-          <Campo nome="valor_mensal" rotulo="Valor mensal (R$)" padrao={atual ? String(atual.valor_mensal).replace(".", ",") : undefined} obrigatorio />
-          <div className="grid grid-cols-2 gap-3">
-            <Campo nome="inicio" rotulo="Início" tipo="date" padrao={atual?.inicio} />
-            <Campo nome="renovacao" rotulo="Renovação" tipo="date" padrao={atual?.renovacao} />
-          </div>
-          <Campo nome="dia_vencimento" rotulo="Dia do vencimento da mensalidade" tipo="number" padrao={atual?.dia_vencimento ?? 10} />
+          <CamposContrato key={atual?.id ?? "novo"} atual={atual} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ativo" defaultChecked={atual ? atual.ativo : true} /> Contrato ativo</label>
         </FormAcao>
       </aside>

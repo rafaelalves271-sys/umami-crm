@@ -58,7 +58,7 @@ export async function gerarMensalidades(mes: string, admin: Admin = createAdminC
   const { inicio, fim } = limitesMes(mes);
   const ultimoDia = Number(fim.slice(8));
   const [{ data: contratos }, { data: existentes }] = await Promise.all([
-    admin.from("contratos").select("id, cliente_id, pacote, valor_mensal, inicio, renovacao, dia_vencimento, cliente:clientes(status)").eq("ativo", true).lte("inicio", fim),
+    admin.from("contratos").select("id, cliente_id, pacote, valor_mensal, inicio, renovacao, dia_vencimento, cliente:clientes(status)").eq("ativo", true).eq("tipo", "mensal").lte("inicio", fim),
     admin.from("pagamentos_clientes").select("contrato_id").not("contrato_id", "is", null).gte("vencimento", inicio).lte("vencimento", fim),
   ]);
   const jaTem = new Set((existentes ?? []).map((e) => e.contrato_id));
