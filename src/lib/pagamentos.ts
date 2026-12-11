@@ -29,6 +29,7 @@ export async function enviarLembretePagamento(id: string, admin: Admin = createA
     .single();
   if (!p) return { erro: "Pagamento não encontrado." };
   if (p.pago_em) return { erro: "Este pagamento já está marcado como pago." };
+  if (!p.cliente_id) return { erro: "O cliente deste pagamento foi excluído." };
   if (!process.env.RESEND_API_KEY) return { erro: "O envio de e-mails não está configurado (RESEND_API_KEY)." };
 
   const para = await emailsDoCliente(p.cliente_id, admin);

@@ -10,6 +10,7 @@ import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
+import { BotaoExcluirCliente } from "./BotaoExcluirCliente";
 import { BotaoExcluirContrato } from "./BotaoExcluirContrato";
 import { CamposContrato } from "./CamposContrato";
 import { AbaBriefings, AbaConteudo, AbaEntregas, AbaRelatorios, AbaSolicitacoes } from "./abas-conteudo";
@@ -55,6 +56,11 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
           <a className="text-sm font-bold text-vermelho underline" target="_blank" rel="noreferrer" href={`https://instagram.com/${c.instagram.replace(/^@/, "")}`}>
             {c.instagram.startsWith("@") ? c.instagram : `@${c.instagram}`}
           </a>
+        )}
+        {admin && (
+          <span className="ml-auto">
+            <BotaoExcluirCliente id={c.id} nome={c.nome} />
+          </span>
         )}
       </div>
 
