@@ -13,6 +13,7 @@ Feito com [Next.js](https://nextjs.org) 16, [Supabase](https://supabase.com) (ba
 | Equipe (conteúdo) | Calendário de produção, posts com envio de artes e histórico de versões, relatórios mensais em PDF, solicitações |
 | Administrador | Painel, Financeiro com abas Empresa e Pessoal (despesas de pessoa física, visíveis só para o próprio administrador) (gastos mensais por categoria, comparativo entre meses, gastos fixos, planilha do mês para baixar) |
 | Cliente | Início com artes para aprovar, calendário do mês, aprovação ou pedido de ajuste, relatórios para baixar, pedidos para a agência, briefings de foto e vídeo e de redes sociais (respostas na aba Briefings da ficha), convite para o plano mensal nas entregas de clientes avulsos |
+| Cursos | Vitrine pública em `/cursos` com e-books em PDF (checkout próprio pelo Mercado Pago, Pix e cartão), e-book grátis que captura contatos, pacotes com desconto e cursos que levam para a Hotmart. Área do aluno por link pessoal, PDF com nome e e-mail do comprador e link de download que expira em 2 minutos. No CRM, a aba **Cursos** (administrador) cuida do catálogo, das vendas, dos alunos e dos textos da página |
 | Público | Link de briefing de foto e vídeo para sessões avulsas (`/briefing`), que cria o lead no funil com o briefing vinculado |
 
 As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados do próprio restaurante, e só o administrador vê os valores de contrato e o Financeiro.
@@ -41,6 +42,14 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 ### Avisos por e-mail (opcional)
 
 Com uma conta no [Resend](https://resend.com) e o domínio verificado lá, cadastre `RESEND_API_KEY` e `EMAIL_REMETENTE` na Vercel. O cliente passa a receber e-mail quando houver arte para aprovar ou relatório novo. Sem a chave, o sistema funciona igual, só sem os e-mails.
+
+### Cursos e e-books
+
+1. Rode `supabase/migrations/20261212000000_cursos.sql` no SQL Editor.
+2. No [Mercado Pago Developers](https://www.mercadopago.com.br/developers/panel/app), crie uma aplicação (Checkout Pro) e copie o **Access Token de produção** para `MP_ACCESS_TOKEN` na Vercel.
+3. Na mesma aplicação, em **Webhooks**, cadastre `https://SEU-DOMINIO/api/cursos/mercadopago` com o evento **Pagamentos** e copie a **assinatura secreta** para `MP_WEBHOOK_SECRET`.
+4. Configure o Resend (acima): é por e-mail que o aluno recebe o link da área do aluno.
+5. Opcional: para a vitrine num endereço próprio, aponte `cursos.seudominio.com.br` para a Vercel (Settings > Domains) e cadastre `CURSOS_HOST` com esse endereço.
 
 ### Rodar no computador
 

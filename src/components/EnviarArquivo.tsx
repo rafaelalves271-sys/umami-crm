@@ -22,7 +22,7 @@ export function EnviarArquivo({
   limiteMb = LIMITE_PADRAO_MB,
   multiplo = false,
 }: {
-  bucket: "artes" | "relatorios" | "entregas";
+  bucket: "artes" | "relatorios" | "entregas" | "cursos-capas" | "cursos-arquivos";
   pasta: string;
   aceitar: string;
   rotulo: string;
