@@ -10,6 +10,7 @@ import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
 import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
+import { BotaoAtivoCliente } from "./BotaoAtivoCliente";
 import { BotaoExcluirCliente } from "./BotaoExcluirCliente";
 import { BotaoExcluirContrato } from "./BotaoExcluirContrato";
 import { CamposContrato } from "./CamposContrato";
@@ -50,7 +51,8 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
       <Link href="/clientes" className="text-sm text-cinza underline">← Clientes</Link>
       <div className="mt-2 mb-4 flex flex-wrap items-baseline gap-3">
         <h1 className="text-2xl font-extrabold">{c.nome}</h1>
-        <span className="text-cinza">{TIPOS_RESTAURANTE[c.tipo]}{c.cidade ? ` · ${c.cidade}` : ""} · {STATUS_CLIENTE[c.status]}</span>
+        <span className="text-cinza">{TIPOS_RESTAURANTE[c.tipo]}{c.cidade ? ` · ${c.cidade}` : ""}</span>
+        <BotaoAtivoCliente id={c.id} nome={c.nome} status={c.status} />
         {c.avulso ? <span className="selo bg-marfim-escuro">Cliente avulso</span> : <span className="selo bg-verde/20">Cliente mensal</span>}
         {c.instagram && (
           <a className="text-sm font-bold text-vermelho underline" target="_blank" rel="noreferrer" href={`https://instagram.com/${c.instagram.replace(/^@/, "")}`}>
