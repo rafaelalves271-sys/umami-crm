@@ -10,14 +10,14 @@ export const metadata: Metadata = { title: "Painel" };
 export default async function Painel({ searchParams }: PageProps<"/painel">) {
   await exigirAdmin();
   const { lista } = await searchParams;
-  const aberta = typeof lista === "string" && (lista === "solicitacoes" || Object.hasOwn(STATUS_POST, lista)) ? lista : null;
+  const aberta = typeof lista === "string" && (lista === "solicitacoes" || lista === "avulsos" || Object.hasOwn(STATUS_POST, lista)) ? lista : null;
   const supabase = await createClient();
   const hoje = hojeIsoData();
   const mes = hoje.slice(0, 7);
   const { inicio, fim } = limitesMes(mes);
   const em30 = diasAPartirDeAgoraIso(30).slice(0, 10);
 
-  const [contratos, leads, aguardando, postsMes, solicitacoes, renovacoes, ganhos, avulsosMes, cobrancasAvulsas, clientesAvulsos] = await Promise.all([
+  const [contratos, leads, aguardando, postsMes, solicitacoes, renovacoes, ganhos, avulsos] = await Promise.all([
     supabase.from("contratos").select("valor_mensal, cliente_id").eq("ativo", true).eq("tipo", "mensal"),
     supabase.from("leads").select("etapa, valor_estimado").not("etapa", "in", "(fechado,perdido)"),
     supabase
@@ -36,19 +36,15 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
       .lte("renovacao", em30)
       .order("renovacao"),
     supabase.from("leads").select("etapa, valor_estimado").in("etapa", ["fechado", "perdido"]).gte("updated_at", `${inicio}T00:00:00-03:00`),
-    // Avulsos do mês: contratos avulsos com data neste mês + cobranças avulsas lançadas direto em Pagamentos.
-    supabase.from("contratos").select("valor_mensal").eq("tipo", "avulso").gte("inicio", inicio).lte("inicio", fim),
-    supabase.from("pagamentos_clientes").select("valor").eq("tipo", "avulso").is("contrato_id", null).gte("vencimento", inicio).lte("vencimento", fim),
-    supabase.from("clientes").select("id", { count: "exact", head: true }).eq("avulso", true).eq("status", "ativo"),
+    avulsosDoMes(inicio, fim),
   ]);
 
   const ativos = contratos.data ?? [];
   const faturamento = ativos.reduce((s, c) => s + Number(c.valor_mensal ?? 0), 0);
   const clientesComContrato = new Set(ativos.map((c) => c.cliente_id)).size;
   const ticket = clientesComContrato ? faturamento / clientesComContrato : 0;
-  const avulsoMes =
-    (avulsosMes.data ?? []).reduce((s, c) => s + Number(c.valor_mensal ?? 0), 0) +
-    (cobrancasAvulsas.data ?? []).reduce((s, p) => s + Number(p.valor ?? 0), 0);
+  const avulsoMes = avulsos.reduce((s, a) => s + a.valor, 0);
+  const clientesAvulsos = new Set(avulsos.map((a) => a.cliente_id)).size;
 
   const porEtapa = ETAPAS.filter((e) => e.id !== "fechado" && e.id !== "perdido").map((e) => {
     const lista = (leads.data ?? []).filter((l) => l.etapa === e.id);
@@ -78,8 +74,8 @@ export default async function Painel({ searchParams }: PageProps<"/painel">) {
         <Numero rotulo="Faturamento mensal (clientes mensais)" valor={formatarMoeda(faturamento)} destaque />
         <Numero rotulo="Clientes mensais (contrato ativo)" valor={String(clientesComContrato)} />
         <Numero rotulo="Ticket médio por cliente mensal" valor={formatarMoeda(ticket)} />
-        <Numero rotulo="Avulsos neste mês (valor único)" valor={formatarMoeda(avulsoMes)} destaque />
-        <Numero rotulo="Clientes avulsos" valor={String(clientesAvulsos.count ?? 0)} href="/clientes?plano=avulso" />
+        <Numero rotulo="Avulsos neste mês (valor único)" valor={formatarMoeda(avulsoMes)} destaque href={aberta === "avulsos" ? "/painel" : "/painel?lista=avulsos#lista"} />
+        <Numero rotulo="Clientes avulsos neste mês" valor={String(clientesAvulsos)} href={aberta === "avulsos" ? "/painel" : "/painel?lista=avulsos#lista"} />
         <Numero rotulo="Em negociação no funil (por mês)" valor={formatarMoeda(pipeline)} />
       </div>
 
@@ -200,6 +196,43 @@ function Numero({ rotulo, valor, destaque, href }: { rotulo: string; valor: stri
   return href ? <Link href={href} className={`${classe} hover:bg-marfim/50`}>{conteudo}</Link> : <div className={classe}>{conteudo}</div>;
 }
 
+type AvulsoMes = { id: string; cliente_id: string; cliente: string; descricao: string; valor: number; data: string; pago: boolean; origem: "pagamento" | "contrato" };
+
+/**
+ * Avulsos do mês. A fonte é a cobrança avulsa em Pagamentos (cada contrato avulso gera uma).
+ * Contratos avulsos antigos, ainda ativos e sem cobrança, entram também, uma vez só.
+ * Contratos avulsos encerrados sem cobrança não contam.
+ */
+async function avulsosDoMes(inicio: string, fim: string): Promise<AvulsoMes[]> {
+  const supabase = await createClient();
+  const [pagamentos, contratos] = await Promise.all([
+    supabase
+      .from("pagamentos_clientes")
+      .select("id, cliente_id, contrato_id, descricao, valor, vencimento, pago_em, cliente:clientes!pagamentos_clientes_cliente_id_fkey(nome)")
+      .eq("tipo", "avulso")
+      .gte("vencimento", inicio)
+      .lte("vencimento", fim)
+      .order("vencimento"),
+    supabase
+      .from("contratos")
+      .select("id, cliente_id, pacote, valor_mensal, inicio, cliente:clientes!contratos_cliente_id_fkey(nome)")
+      .eq("tipo", "avulso")
+      .eq("ativo", true)
+      .gte("inicio", inicio)
+      .lte("inicio", fim),
+  ]);
+  type Pag = { id: string; cliente_id: string; contrato_id: string | null; descricao: string; valor: number; vencimento: string; pago_em: string | null; cliente: { nome: string } | null };
+  type Ct = { id: string; cliente_id: string; pacote: string; valor_mensal: number; inicio: string; cliente: { nome: string } | null };
+  const pags = (pagamentos.data ?? []) as unknown as Pag[];
+  const comCobranca = new Set(pags.map((p) => p.contrato_id).filter(Boolean));
+  return [
+    ...pags.map((p): AvulsoMes => ({ id: p.id, cliente_id: p.cliente_id, cliente: p.cliente?.nome ?? "", descricao: p.descricao, valor: Number(p.valor), data: p.vencimento, pago: !!p.pago_em, origem: "pagamento" })),
+    ...((contratos.data ?? []) as unknown as Ct[])
+      .filter((c) => !comCobranca.has(c.id) && Number(c.valor_mensal) > 0)
+      .map((c): AvulsoMes => ({ id: c.id, cliente_id: c.cliente_id, cliente: c.cliente?.nome ?? "", descricao: c.pacote, valor: Number(c.valor_mensal), data: c.inicio, pago: false, origem: "contrato" })),
+  ];
+}
+
 type PostLista = { id: string; titulo: string; cliente_id: string; data_publicacao: string; formato: string; cliente: { nome: string } | null };
 type SolicitacaoLista = { id: string; titulo: string; cliente_id: string; status: StatusSolicitacao; created_at: string; cliente: { nome: string } | null };
 
@@ -207,10 +240,18 @@ type SolicitacaoLista = { id: string; titulo: string; cliente_id: string; status
 async function ListaDetalhe({ tipo, inicio, fim }: { tipo: string; inicio: string; fim: string }) {
   const supabase = await createClient();
   const solicitacoes = tipo === "solicitacoes";
-  const titulo = solicitacoes ? "Solicitações em aberto" : `${STATUS_POST[tipo as StatusPost].nome} neste mês`;
+  const titulo = solicitacoes ? "Solicitações em aberto" : tipo === "avulsos" ? "Avulsos neste mês" : `${STATUS_POST[tipo as StatusPost].nome} neste mês`;
   let itens: { id: string; href: string; titulo: string; cliente: string; detalhe: string }[] = [];
 
-  if (solicitacoes) {
+  if (tipo === "avulsos") {
+    itens = (await avulsosDoMes(inicio, fim)).map((a) => ({
+      id: a.id,
+      href: a.origem === "contrato" ? `/clientes/${a.cliente_id}?aba=contrato` : "/pagamentos",
+      titulo: `${a.descricao} · ${formatarMoeda(a.valor)}`,
+      cliente: a.cliente,
+      detalhe: `${a.origem === "contrato" ? "Contrato avulso sem cobrança" : a.pago ? "Pago" : "Cobrança em aberto"} · ${formatarData(a.data)}`,
+    }));
+  } else if (solicitacoes) {
     const { data } = await supabase
       .from("solicitacoes")
       .select("id, titulo, cliente_id, status, created_at, cliente:clientes!solicitacoes_cliente_id_fkey(nome)")
