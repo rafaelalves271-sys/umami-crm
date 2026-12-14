@@ -2,8 +2,8 @@
 
 import { useState, useTransition } from "react";
 import { EnviarArquivo } from "@/components/EnviarArquivo";
-import { BotaoCopiar } from "@/components/BotaoCopiar";
-import { avisarEntrega, excluirArquivoEntrega, excluirEntrega, registrarArquivoEntrega } from "../../conteudo-actions";
+import { LinkPublico } from "@/components/LinkPublico";
+import { avisarEntrega, excluirArquivoEntrega, excluirEntrega, registrarArquivoEntrega, renovarLinkPublico } from "../../conteudo-actions";
 
 export function EnviarParaEntrega({ entregaId, clienteId }: { entregaId: string; clienteId: string }) {
   return (
@@ -18,7 +18,7 @@ export function EnviarParaEntrega({ entregaId, clienteId }: { entregaId: string;
   );
 }
 
-export function BotoesEntrega({ entregaId, titulo, linkPublico }: { entregaId: string; titulo: string; linkPublico: string }) {
+export function BotoesEntrega({ entregaId, titulo, linkPublico, validoAte, expirado }: { entregaId: string; titulo: string; linkPublico: string; validoAte: string | null; expirado: boolean }) {
   const [pendente, iniciar] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -27,7 +27,7 @@ export function BotoesEntrega({ entregaId, titulo, linkPublico }: { entregaId: s
         const r = await avisarEntrega(entregaId);
         setMsg(r.erro ?? r.ok ?? null);
       })}>Avisar cliente por e-mail</button>
-      <BotaoCopiar texto={linkPublico} rotulo="Copiar link das fotos" />
+      <LinkPublico link={linkPublico} rotulo="Copiar link das fotos" validoAte={validoAte} expirado={expirado} renovar={() => renovarLinkPublico("entregas", entregaId)} />
       <button type="button" className="text-cinza underline hover:text-vermelho" disabled={pendente} onClick={() => {
         if (window.confirm(`Excluir a entrega "${titulo}" e todos os arquivos dela?`)) iniciar(() => excluirEntrega(entregaId));
       }}>Excluir entrega</button>

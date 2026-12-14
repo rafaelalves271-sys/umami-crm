@@ -28,9 +28,13 @@ export default async function LayoutPortal({ children }: LayoutProps<"/portal">)
           <NavLink href="/portal/relatorios">Relatórios</NavLink>
           <NavLink href="/portal/briefings">Briefings</NavLink>
           <NavLink href="/portal/solicitacoes">Pedidos</NavLink>
+          <NavLink href="/portal/meus-dados">Meus dados</NavLink>
         </nav>
       </header>
       <main className="mx-auto max-w-5xl px-4 py-6 md:py-8">{children}</main>
+      <footer className="mx-auto max-w-5xl px-4 pb-8 text-center text-xs text-cinza">
+        <Link className="underline" href="/privacidade">Política de Privacidade</Link> · <Link className="underline" href="/portal/meus-dados">Meus dados</Link>
+      </footer>
     </div>
   );
 }

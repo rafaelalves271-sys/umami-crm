@@ -1,4 +1,5 @@
 import { urlDoSistema } from "@/lib/email";
+import { linkExpirado } from "@/lib/privacidade";
 import { createClient } from "@/lib/supabase/server";
 import { formatarTamanho, linksAssinados } from "@/lib/arquivos";
 import { FORMATOS, STATUS_SOLICITACAO, deslocarMes, formatarData, hojeIsoData, limitesMes, nomeMes } from "@/lib/rotulos";
@@ -87,7 +88,7 @@ export async function AbaRelatorios({ clienteId }: { clienteId: string }) {
               <p className="mt-1 text-xs text-cinza">
                 Publicado em {formatarData(r.created_at)} · {r.avisado_em ? `cliente avisado em ${formatarData(r.avisado_em, true)}` : "cliente ainda não avisado"}
               </p>
-              <BotoesRelatorio relatorioId={r.id} linkPublico={`${urlDoSistema()}/r/${r.token}`} />
+              <BotoesRelatorio relatorioId={r.id} linkPublico={`${urlDoSistema()}/r/${r.token}`} validoAte={r.link_expira_em ? formatarData(r.link_expira_em) : null} expirado={linkExpirado(r.link_expira_em)} />
             </div>
             {links[r.arquivo_path] && <a className="btn-secundario" href={links[r.arquivo_path]} target="_blank" rel="noreferrer">Abrir PDF</a>}
           </li>
@@ -168,7 +169,7 @@ export async function AbaEntregas({ clienteId }: { clienteId: string }) {
               </ul>
             )}
             <EnviarParaEntrega entregaId={e.id} clienteId={clienteId} />
-            <BotoesEntrega entregaId={e.id} titulo={e.titulo} linkPublico={`${urlDoSistema()}/e/${e.token}`} />
+            <BotoesEntrega entregaId={e.id} titulo={e.titulo} linkPublico={`${urlDoSistema()}/e/${e.token}`} validoAte={e.link_expira_em ? formatarData(e.link_expira_em) : null} expirado={linkExpirado(e.link_expira_em)} />
           </section>
         ))}
       </div>

@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
 import { enviarEmail, modeloEmail, urlDoSistema } from "@/lib/email";
+import { propostaExpirada } from "@/lib/privacidade";
 
 type Estado = { erro?: string; ok?: string } | undefined;
 
@@ -14,7 +15,7 @@ export async function responderProposta(_: Estado, f: FormData): Promise<Estado>
   if (!/^[a-f0-9]{64}$/.test(token) || (resposta !== "aceita" && resposta !== "recusada")) return { erro: "Link inválido." };
   const admin = createAdminClient();
   const { data: p } = await admin.from("propostas").select("id, lead_id, restaurante, status, validade").eq("token", token).maybeSingle();
-  if (!p) return { erro: "Proposta não encontrada." };
+  if (!p || propostaExpirada(p.validade as string)) return { erro: "Proposta não encontrada ou expirada." };
   if (p.status === "aceita" || p.status === "recusada") return { erro: "Esta proposta já foi respondida." };
 
   await admin.from("propostas").update({ status: resposta, respondida_em: new Date().toISOString() }).eq("id", p.id);

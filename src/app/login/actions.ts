@@ -3,6 +3,7 @@
 import { redirect } from "next/navigation";
 import { headers } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
+import { registrarAuditoria } from "@/lib/privacidade-servidor";
 
 export type EstadoForm = { erro?: string; ok?: string } | undefined;
 
@@ -24,6 +25,7 @@ export async function entrar(_: EstadoForm, form: FormData): Promise<EstadoForm>
       return { erro: "O acesso a esta área do cliente está desativado. Fale com a Umami se precisar entrar." };
     }
   }
+  await registrarAuditoria(supabase, "login");
   redirect("/");
 }
 

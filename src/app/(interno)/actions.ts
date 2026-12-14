@@ -6,6 +6,7 @@ import { exigirAdmin, exigirEquipe } from "@/lib/auth";
 import { createAdminClient, createClient } from "@/lib/supabase/server";
 import { localParaIso } from "@/lib/rotulos";
 import type { EtapaFunil } from "@/lib/tipos";
+import { anonimizarCliente as anonimizar, apagarArquivosDoCliente } from "@/lib/privacidade-servidor";
 
 export type Estado = { erro?: string; ok?: string } | undefined;
 
@@ -94,6 +95,8 @@ export async function atualizarLead(_: Estado, f: FormData): Promise<Estado> {
       proximo_passo: txt(f, "proximo_passo"),
       responsavel_id: txt(f, "responsavel_id"),
       avulso: f.get("avulso") === "on",
+      // Revogação do consentimento de marketing (LGPD, art. 8º, § 5º)
+      ...(f.get("revogar_marketing") === "on" ? { consentimento_marketing: false, consentimento_marketing_em: null } : {}),
     })
     .eq("id", id);
   if (error) return { erro: "Não foi possível salvar." };
@@ -210,6 +213,23 @@ export async function salvarContato(_: Estado, f: FormData): Promise<Estado> {
   return { ok: "Contato adicionado." };
 }
 
+/** Correção de dados do contato (LGPD, art. 18, III). */
+export async function editarContato(_: Estado, f: FormData): Promise<Estado> {
+  await exigirEquipe();
+  const id = txt(f, "id");
+  const cliente_id = txt(f, "cliente_id");
+  const nome = txt(f, "nome");
+  if (!id || !cliente_id || !nome) return { erro: "Informe o nome do contato." };
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("contatos")
+    .update({ nome, cargo: txt(f, "cargo"), whatsapp: txt(f, "whatsapp"), email: txt(f, "email") })
+    .eq("id", id);
+  if (error) return { erro: "Não foi possível salvar o contato." };
+  revalidatePath(`/clientes/${cliente_id}`);
+  return { ok: "Contato atualizado." };
+}
+
 export async function excluirContato(id: string, clienteId: string) {
   await exigirEquipe();
   const supabase = await createClient();
@@ -291,19 +311,7 @@ export async function excluirCliente(id: string, nomeDigitado: string): Promise<
 
   // 5. Remove os logins do cliente e os arquivos enviados (artes, entregas, relatórios). Se algo falhar aqui, o cliente já foi excluído.
   for (const l of logins ?? []) await admin.auth.admin.deleteUser(l.id as string);
-  for (const bucket of ["artes", "entregas", "relatorios"]) {
-    const { data: pastas } = await admin.storage.from(bucket).list(id, { limit: 1000 });
-    const caminhos: string[] = [];
-    for (const item of pastas ?? []) {
-      if (item.id) {
-        caminhos.push(`${id}/${item.name}`);
-        continue;
-      }
-      const { data: arquivos } = await admin.storage.from(bucket).list(`${id}/${item.name}`, { limit: 1000 });
-      for (const a of arquivos ?? []) caminhos.push(`${id}/${item.name}/${a.name}`);
-    }
-    for (let i = 0; i < caminhos.length; i += 100) await admin.storage.from(bucket).remove(caminhos.slice(i, i + 100));
-  }
+  await apagarArquivosDoCliente(admin, id);
 
   revalidatePath("/clientes");
   revalidatePath("/pagamentos");
@@ -312,6 +320,27 @@ export async function excluirCliente(id: string, nomeDigitado: string): Promise<
   revalidatePath("/calendario");
   revalidatePath("/configuracoes");
   redirect("/clientes");
+}
+
+/**
+ * Anonimiza um cliente inativo (alternativa à exclusão que mantém contrato e pagamentos para o fiscal).
+ * Apaga contatos, logins, histórico, conteúdo e arquivos; troca o nome por "Cliente anonimizado".
+ */
+export async function anonimizarCliente(id: string, nomeDigitado: string): Promise<Estado> {
+  await exigirAdmin();
+  const supabase = await createClient();
+  const { data: cliente } = await supabase.from("clientes").select("id, nome, status").eq("id", id).maybeSingle();
+  if (!cliente) return { erro: "Cliente não encontrado." };
+  if (cliente.status !== "encerrado") return { erro: "Desative o cliente antes de anonimizar." };
+  if (nomeDigitado.trim().toLowerCase() !== String(cliente.nome).trim().toLowerCase()) {
+    return { erro: "O nome digitado não confere com o nome do cliente." };
+  }
+  const r = await anonimizar(supabase, createAdminClient(), id);
+  if (r.erro) return r;
+  revalidatePath("/clientes");
+  revalidatePath(`/clientes/${id}`);
+  revalidatePath("/pagamentos");
+  return { ok: "Cliente anonimizado." };
 }
 
 export async function salvarContrato(_: Estado, f: FormData): Promise<Estado> {

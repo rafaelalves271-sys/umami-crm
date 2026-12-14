@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
+import { linkExpirado } from "@/lib/privacidade";
+import { LinkExpirado } from "@/components/LinkExpirado";
 import type { Entrega } from "@/lib/tipos";
 import { CartaoEntrega } from "@/components/CartaoEntrega";
 import { ConvitePlanoMensal } from "@/components/ConvitePlanoMensal";
@@ -17,6 +20,7 @@ export default async function EntregaPublica({ params }: PageProps<"/e/[token]">
   const { data } = await admin.from("entregas").select("*, arquivos:entrega_arquivos(*)").eq("token", token).maybeSingle();
   if (!data) notFound();
   const entrega = data as Entrega;
+  if (linkExpirado(entrega.link_expira_em)) return <LinkExpirado oQue="das fotos e vídeos" />;
   const { data: cliente } = await admin.from("clientes").select("nome, avulso").eq("id", entrega.cliente_id).maybeSingle();
 
   const caminhos = entrega.arquivos.map((a) => a.arquivo_path);
@@ -39,7 +43,7 @@ export default async function EntregaPublica({ params }: PageProps<"/e/[token]">
       <div className="mx-auto max-w-4xl space-y-8 px-4 py-8">
         <CartaoEntrega entrega={entrega} ver={ver} baixar={baixar} />
         {cliente?.avulso && <ConvitePlanoMensal acao={pedirPlanoMensalPeloLink} token={token} />}
-        <p className="text-center text-xs text-cinza">Umami Estúdio Criativo · Fotografia, vídeo e marketing para restaurantes</p>
+        <p className="text-center text-xs text-cinza">Umami Estúdio Criativo · Fotografia, vídeo e marketing para restaurantes · <Link className="underline" href="/privacidade">Privacidade</Link></p>
       </div>
     </main>
   );

@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Nunito } from "next/font/google";
 import "./globals.css";
 import { AppInstalavel } from "@/components/AppInstalavel";
+import { ConsentimentoCookies } from "@/components/ConsentimentoCookies";
 
 const nunito = Nunito({
   variable: "--font-nunito",
@@ -29,6 +30,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       <body className="min-h-full font-sans">
         {children}
         <AppInstalavel />
+        <ConsentimentoCookies />
       </body>
     </html>
   );
