@@ -5,7 +5,7 @@ O que o sistema já faz para cumprir a Lei Geral de Proteção de Dados (Lei 13.
 ## Como ligar
 
 1. **Supabase > SQL Editor:** rode [`supabase/migrations/20261214000000_lgpd.sql`](../../supabase/migrations/20261214000000_lgpd.sql). Pode rodar de novo sem problema.
-2. **Dados da empresa:** ficam em [`src/lib/privacidade.ts`](../../src/lib/privacidade.ts). Falta só o endereço (`[PREENCHER]`). Eles aparecem na Política de Privacidade em `/privacidade`.
+2. **Dados da empresa:** ficam em [`src/lib/privacidade.ts`](../../src/lib/privacidade.ts). Eles aparecem na Política de Privacidade em `/privacidade`.
 3. **Vercel:** a rotina mensal de retenção já está em `vercel.json`. Ela usa a variável `CRON_SECRET` (a mesma dos lembretes de pagamento); se ainda não existir, crie em *Settings > Environment Variables* com um texto aleatório longo.
 4. **Cookies de rastreamento (opcional):** se for usar Google Analytics ou Meta Pixel nas páginas públicas, cadastre `NEXT_PUBLIC_GA_ID` e/ou `NEXT_PUBLIC_META_PIXEL_ID` na Vercel. O aviso de cookies aparece sozinho e os scripts só carregam depois do aceite. Sem essas variáveis o sistema só usa cookies essenciais e não mostra aviso.
 5. **Supabase > Authentication:**
@@ -55,7 +55,7 @@ Definidos em `src/lib/privacidade.ts` (`PRAZOS`) e aplicados pela função `apli
 
 ## O que fica com a Umami (operacional e jurídico)
 
-- [ ] Preencher o endereço em `src/lib/privacidade.ts` e revisar o texto da política com um advogado.
+- [ ] Revisar o texto da política com um advogado.
 - [x] Canal de privacidade: umamiestudiocriativo@gmail.com, respondido por João Rafael. Agentes de pequeno porte podem não nomear encarregado (Resolução CD/ANPD nº 2/2022), mas precisam ter esse canal.
 - [ ] Manter o [registro das atividades de tratamento](registro-de-tratamento.md) atualizado.
 - [ ] Ter o [plano de resposta a incidentes](plano-de-incidentes.md) à mão.

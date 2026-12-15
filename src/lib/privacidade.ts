@@ -1,12 +1,12 @@
 /**
  * Dados da Umami usados na Política de Privacidade e nos avisos da LGPD.
- * PREENCHA os campos marcados com [PREENCHER] antes de publicar.
+ * Atualize aqui se algum dado da empresa mudar.
  */
 export const CONTROLADOR = {
   nomeFantasia: "Umami Estúdio Criativo",
   razaoSocial: "João Rafael Alves de Assis",
   cnpj: "46.950.633/0001-61",
-  endereco: "[PREENCHER: endereço completo]",
+  endereco: "Rua Maria Evangelista Santos, nº 5, Água Branca, Jequié (BA)",
   // Canal do titular e do encarregado (DPO). Pode ser um e-mail só para isso, ex.: privacidade@umamiestudiocriativo.com.br
   emailPrivacidade: "umamiestudiocriativo@gmail.com",
   // Nome de quem responde pelos pedidos de privacidade (ou "Canal de privacidade da Umami", se for agente de pequeno porte sem encarregado nomeado)
