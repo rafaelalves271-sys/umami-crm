@@ -2,7 +2,7 @@
 
 Modelo simplificado, permitido para agentes de pequeno porte (Resolução CD/ANPD nº 2/2022). Revise a cada mudança no sistema ou nos fornecedores.
 
-**Controlador:** [PREENCHER razão social e CNPJ] · **Canal de privacidade:** [PREENCHER e-mail] · **Última revisão:** 14/12/2026
+**Controlador:** João Rafael Alves de Assis (Umami Estúdio Criativo), CNPJ 46.950.633/0001-61 · **Canal de privacidade:** umamiestudiocriativo@gmail.com (encarregado: João Rafael) · **Última revisão:** 14/12/2026
 
 | # | Atividade | Titulares | Dados | Finalidade | Base legal | Onde fica | Compartilhado com | Prazo |
 |---|---|---|---|---|---|---|---|---|

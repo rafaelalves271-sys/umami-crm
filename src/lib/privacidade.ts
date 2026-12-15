@@ -4,13 +4,13 @@
  */
 export const CONTROLADOR = {
   nomeFantasia: "Umami Estúdio Criativo",
-  razaoSocial: "[PREENCHER: razão social]",
-  cnpj: "[PREENCHER: CNPJ]",
+  razaoSocial: "João Rafael Alves de Assis",
+  cnpj: "46.950.633/0001-61",
   endereco: "[PREENCHER: endereço completo]",
   // Canal do titular e do encarregado (DPO). Pode ser um e-mail só para isso, ex.: privacidade@umamiestudiocriativo.com.br
-  emailPrivacidade: "[PREENCHER: e-mail de privacidade]",
+  emailPrivacidade: "umamiestudiocriativo@gmail.com",
   // Nome de quem responde pelos pedidos de privacidade (ou "Canal de privacidade da Umami", se for agente de pequeno porte sem encarregado nomeado)
-  encarregado: "[PREENCHER: nome do encarregado]",
+  encarregado: "João Rafael",
   whatsapp: "(73) 98875-8886",
 };
 
