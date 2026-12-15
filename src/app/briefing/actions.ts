@@ -5,6 +5,7 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { BRIEFINGS, lerRespostas } from "@/lib/briefings";
 import { enviarEmail, modeloEmail, urlDoSistema } from "@/lib/email";
 import { codigoDoIp, segundosDesde } from "./protecao";
+import { VERSAO_POLITICA } from "@/lib/privacidade";
 
 type Estado = { erro?: string; ok?: string } | undefined;
 
@@ -82,6 +83,20 @@ export async function enviarBriefingPublico(_: Estado, f: FormData): Promise<Est
     if (error || !novo) return { erro: "Não foi possível enviar. Tente de novo em instantes." };
     leadId = novo.id as string;
   }
+
+  // Registro do aviso de privacidade e do consentimento de marketing (opcional, nunca vem marcado).
+  // Em separado: se o SQL lgpd.sql ainda não rodou, o briefing é salvo do mesmo jeito.
+  const agora = new Date().toISOString();
+  const aceitouMarketing = f.get("consentimento_marketing") === "sim";
+  const { error: erroConsentimento } = await admin
+    .from("leads")
+    .update({
+      aviso_privacidade_em: agora,
+      aviso_privacidade_versao: VERSAO_POLITICA,
+      ...(aceitouMarketing ? { consentimento_marketing: true, consentimento_marketing_em: agora } : {}),
+    })
+    .eq("id", leadId);
+  if (erroConsentimento) console.error("Consentimento não registrado (falta rodar lgpd.sql?):", erroConsentimento.message);
 
   const { error } = await admin.from("briefings").insert({
     lead_id: leadId,

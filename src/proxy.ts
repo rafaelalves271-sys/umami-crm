@@ -2,7 +2,7 @@ import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 // /api/cron se protege sozinha com o CRON_SECRET
-const ROTAS_PUBLICAS = ["/login", "/recuperar-senha", "/auth", "/p", "/briefing", "/api/cron", "/e", "/r", "/cursos", "/api/cursos"];
+const ROTAS_PUBLICAS = ["/login", "/recuperar-senha", "/auth", "/p", "/briefing", "/api/cron", "/e", "/r", "/privacidade", "/cursos", "/api/cursos"];
 
 // Vitrine de cursos num subdomínio próprio (ex.: cursos.umamiestudiocriativo.com.br):
 // a raiz dele mostra /cursos e as telas do CRM não abrem por lá.

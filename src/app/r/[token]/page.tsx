@@ -3,6 +3,8 @@ import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createAdminClient } from "@/lib/supabase/server";
+import { linkExpirado } from "@/lib/privacidade";
+import { LinkExpirado } from "@/components/LinkExpirado";
 import { nomeMes } from "@/lib/rotulos";
 import type { Relatorio } from "@/lib/tipos";
 
@@ -16,6 +18,7 @@ export default async function RelatorioPublico({ params }: PageProps<"/r/[token]
   const { data } = await admin.from("relatorios").select("*").eq("token", token).maybeSingle();
   if (!data) notFound();
   const r = data as Relatorio;
+  if (linkExpirado(r.link_expira_em)) return <LinkExpirado oQue="do relatório" />;
   const [{ data: cliente }, { data: ver }, { data: baixar }] = await Promise.all([
     admin.from("clientes").select("nome").eq("id", r.cliente_id).maybeSingle(),
     admin.storage.from("relatorios").createSignedUrl(r.arquivo_path, 3600),
@@ -43,7 +46,7 @@ export default async function RelatorioPublico({ params }: PageProps<"/r/[token]
         <p className="text-center text-sm text-cinza">
           Tem login na área do cliente? <Link className="font-bold text-vermelho underline" href="/portal/relatorios">Veja todos os relatórios</Link>
         </p>
-        <p className="text-center text-xs text-cinza">Umami Estúdio Criativo · Fotografia, vídeo e marketing para restaurantes</p>
+        <p className="text-center text-xs text-cinza">Umami Estúdio Criativo · Fotografia, vídeo e marketing para restaurantes · <Link className="underline" href="/privacidade">Privacidade</Link></p>
       </div>
     </main>
   );

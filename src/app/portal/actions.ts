@@ -116,3 +116,42 @@ export async function pedirPlanoMensal(_: Estado, f: FormData): Promise<Estado> 
   revalidatePath("/portal", "layout");
   return { ok: "Recebemos seu interesse! A equipe da Umami vai falar com você em breve." };
 }
+
+const PEDIDOS_PRIVACIDADE: Record<string, string> = {
+  correcao: "Corrigir dados",
+  exclusao: "Excluir meus dados",
+  informacao: "Saber como meus dados são usados ou com quem são compartilhados",
+  revogacao: "Revogar consentimento",
+  outro: "Outro pedido sobre privacidade",
+};
+
+/** Pedido do titular (LGPD, art. 18) pela área do cliente. Vira uma solicitação e avisa os administradores. */
+export async function pedirPrivacidade(_: Estado, f: FormData): Promise<Estado> {
+  const usuario = await exigirCliente();
+  const tipo = String(f.get("tipo") ?? "");
+  const detalhe = String(f.get("detalhe") ?? "").trim().slice(0, 2000);
+  if (!PEDIDOS_PRIVACIDADE[tipo]) return { erro: "Escolha o tipo de pedido." };
+  if (tipo === "correcao" && !detalhe) return { erro: "Conte qual dado está errado e qual é o certo." };
+  const titulo = `Privacidade (LGPD): ${PEDIDOS_PRIVACIDADE[tipo]}`;
+  const supabase = await createClient();
+  const { error } = await supabase.from("solicitacoes").insert({
+    cliente_id: usuario.cliente_id,
+    titulo,
+    descricao: `${detalhe ? `${detalhe}\n\n` : ""}Pedido feito por ${usuario.nome || usuario.email} (${usuario.email}). Prazo de resposta recomendado: 15 dias.`,
+    status: "aberta",
+  });
+  if (error) return { erro: "Não foi possível enviar." };
+  const { createAdminClient } = await import("@/lib/supabase/server");
+  const { data: admins } = await createAdminClient().from("profiles").select("email").eq("perfil", "admin");
+  const { nomeCliente } = await emailsDaEquipe(usuario.cliente_id);
+  await enviarEmail({
+    para: (admins ?? []).map((a) => a.email as string).filter(Boolean),
+    assunto: `Pedido de privacidade de ${nomeCliente}`,
+    html: modeloEmail(titulo, `${nomeCliente} (${usuario.email}) fez um pedido de privacidade pela área do cliente. Responda em até 15 dias.`, {
+      rotulo: "Ver pedido",
+      url: `${urlDoSistema()}/clientes/${usuario.cliente_id}?aba=solicitacoes`,
+    }),
+  });
+  revalidatePath("/portal", "layout");
+  return { ok: "Pedido enviado. Respondemos em até 15 dias pelo seu e-mail." };
+}

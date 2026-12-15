@@ -5,6 +5,8 @@ import { createAdminClient } from "@/lib/supabase/server";
 import { formatarData, formatarMoeda, hojeIsoData, totaisProposta } from "@/lib/rotulos";
 import type { ItemProposta, Proposta } from "@/lib/tipos";
 import { Resposta } from "./Resposta";
+import { LinkExpirado } from "@/components/LinkExpirado";
+import { propostaExpirada } from "@/lib/privacidade";
 
 export const metadata: Metadata = { title: "Proposta Umami", robots: { index: false, follow: false } };
 
@@ -29,6 +31,7 @@ export default async function PropostaPublica({ params }: PageProps<"/p/[token]"
   const { data } = await admin.from("propostas").select("*").eq("token", token).maybeSingle();
   if (!data) notFound();
   const p = data as Proposta;
+  if (propostaExpirada(p.validade)) return <LinkExpirado oQue="da proposta" />;
   const { data: itensData } = await admin.from("proposta_itens").select("*").eq("proposta_id", p.id).order("ordem");
   const itens = (itensData ?? []) as ItemProposta[];
   const t = totaisProposta(itens, p.desconto_percentual);
@@ -162,6 +165,7 @@ export default async function PropostaPublica({ params }: PageProps<"/p/[token]"
             <a className="underline" href="https://instagram.com/umamiestudiocriativo">@umamiestudiocriativo</a>
           </p>
           <p>umamiestudiocriativo@gmail.com</p>
+          <p><a className="underline" href="/privacidade">Política de Privacidade</a></p>
         </footer>
       </div>
     </main>
