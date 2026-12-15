@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { createAdminClient } from "@/lib/supabase/server";
+import { linkExpirado } from "@/lib/privacidade";
 import { emailsDaEquipe, enviarEmail, modeloEmail, urlDoSistema } from "@/lib/email";
 
 type Estado = { erro?: string; ok?: string } | undefined;
@@ -13,8 +14,9 @@ export async function pedirPlanoMensalPeloLink(_: Estado, f: FormData): Promise<
   const token = String(f.get("token") ?? "");
   if (!/^[a-f0-9]{64}$/.test(token)) return { erro: "Link inválido." };
   const admin = createAdminClient();
-  const { data: entrega } = await admin.from("entregas").select("cliente_id").eq("token", token).maybeSingle();
+  const { data: entrega } = await admin.from("entregas").select("*").eq("token", token).maybeSingle();
   if (!entrega) return { erro: "Link inválido." };
+  if (linkExpirado(entrega.link_expira_em as string | null)) return { erro: "Este link expirou. Fale com a equipe da Umami." };
   const clienteId = entrega.cliente_id as string;
   const { data: aberto } = await admin
     .from("solicitacoes")

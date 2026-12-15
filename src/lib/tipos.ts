@@ -32,6 +32,8 @@ export type Cliente = {
   responsavel_id: string | null;
   observacoes: string | null;
   avulso: boolean;
+  encerrado_em?: string | null;
+  anonimizado_em?: string | null;
   created_at: string;
 };
 
@@ -74,6 +76,9 @@ export type Lead = {
   responsavel_id: string | null;
   cliente_id: string | null;
   avulso: boolean;
+  consentimento_marketing?: boolean;
+  consentimento_marketing_em?: string | null;
+  aviso_privacidade_em?: string | null;
   posicao: number;
   created_at: string;
   updated_at: string;
@@ -128,6 +133,7 @@ export type Relatorio = {
   arquivo_path: string;
   resumo: string | null;
   token: string;
+  link_expira_em?: string | null;
   avisado_em: string | null;
   created_at: string;
 };
@@ -161,6 +167,7 @@ export type Entrega = {
   descricao: string | null;
   link_externo: string | null;
   token: string;
+  link_expira_em?: string | null;
   created_at: string;
   arquivos: ArquivoEntrega[];
 };

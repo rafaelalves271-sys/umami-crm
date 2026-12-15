@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { BotaoCopiar } from "@/components/BotaoCopiar";
-import { avisarRelatorio } from "../../conteudo-actions";
+import { LinkPublico } from "@/components/LinkPublico";
+import { avisarRelatorio, renovarLinkPublico } from "../../conteudo-actions";
 
-export function BotoesRelatorio({ relatorioId, linkPublico }: { relatorioId: string; linkPublico: string }) {
+export function BotoesRelatorio({ relatorioId, linkPublico, validoAte, expirado }: { relatorioId: string; linkPublico: string; validoAte: string | null; expirado: boolean }) {
   const [pendente, iniciar] = useTransition();
   const [msg, setMsg] = useState<string | null>(null);
   return (
@@ -13,7 +13,7 @@ export function BotoesRelatorio({ relatorioId, linkPublico }: { relatorioId: str
         const r = await avisarRelatorio(relatorioId);
         setMsg(r.erro ?? r.ok ?? null);
       })}>{pendente ? "Enviando…" : "Avisar cliente por e-mail"}</button>
-      <BotaoCopiar texto={linkPublico} rotulo="Copiar link do relatório" />
+      <LinkPublico link={linkPublico} rotulo="Copiar link do relatório" validoAte={validoAte} expirado={expirado} renovar={() => renovarLinkPublico("relatorios", relatorioId)} />
       {msg && <span className="text-cinza">{msg}</span>}
     </div>
   );

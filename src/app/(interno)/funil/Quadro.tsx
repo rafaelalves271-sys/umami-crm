@@ -187,6 +187,12 @@ function PainelLead({
           <Selecao nome="responsavel_id" rotulo="Responsável" opcoes={equipe} padrao={lead.responsavel_id} vazio="Ninguém" />
           <Campo nome="proximo_passo" rotulo="Próximo passo" padrao={lead.proximo_passo} />
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="avulso" defaultChecked={lead.avulso} /> Sessão avulsa</label>
+          {lead.consentimento_marketing && (
+            <div className="rounded-xl bg-white p-3 text-sm">
+              <p>Aceitou receber novidades{lead.consentimento_marketing_em ? ` em ${new Date(lead.consentimento_marketing_em).toLocaleDateString("pt-BR")}` : ""}.</p>
+              <label className="mt-1 flex items-center gap-2"><input type="checkbox" name="revogar_marketing" /> Parar de enviar novidades (o contato pediu)</label>
+            </div>
+          )}
         </FormAcao>
 
         <div className="space-y-4">

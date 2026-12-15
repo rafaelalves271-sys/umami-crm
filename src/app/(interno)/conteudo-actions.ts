@@ -8,6 +8,7 @@ import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { enviarEmail, modeloEmail, urlDoSistema } from "@/lib/email";
 import type { StatusPost, StatusSolicitacao } from "@/lib/tipos";
+import { garantirLinkValido } from "@/lib/privacidade-servidor";
 
 type Estado = { erro?: string; ok?: string } | undefined;
 
@@ -146,6 +147,7 @@ async function enviarAvisoRelatorio(relatorioId: string): Promise<{ ok?: string;
   const emails = await emailsDoCliente(r.cliente_id as string);
   if (!emails.length) return { erro: "nenhum e-mail cadastrado. Adicione um na aba Contatos ou copie o link e mande pelo WhatsApp." };
   const { data: cliente } = await supabase.from("clientes").select("nome").eq("id", r.cliente_id).single();
+  const token = (await garantirLinkValido(supabase, "relatorios", relatorioId)) ?? r.token;
   const mesTexto = nomeMes((r.mes as string).slice(0, 7));
   await enviarEmail({
     para: emails,
@@ -153,7 +155,7 @@ async function enviarAvisoRelatorio(relatorioId: string): Promise<{ ok?: string;
     html: modeloEmail(
       "Relatório do mês publicado",
       `O relatório de ${mesTexto}${cliente?.nome ? ` do ${cliente.nome}` : ""} já está pronto.${r.resumo ? ` ${r.resumo}` : ""}`,
-      { rotulo: "Ver relatório", url: `${urlDoSistema()}/r/${r.token}` },
+      { rotulo: "Ver relatório", url: `${urlDoSistema()}/r/${token}` },
     ),
   });
   await supabase.from("relatorios").update({ avisado_em: new Date().toISOString() }).eq("id", relatorioId);
@@ -231,16 +233,29 @@ export async function avisarEntrega(entregaId: string) {
   // Contatos com e-mail (aba Contatos) + logins da área do cliente. O link abre as fotos sem precisar de login.
   const emails = await emailsDoCliente(entrega.cliente_id as string);
   if (!emails.length) return { erro: "Nenhum e-mail cadastrado. Adicione um na aba Contatos ou use “Copiar link das fotos” e mande pelo WhatsApp." };
+  const token = (await garantirLinkValido(supabase, "entregas", entregaId)) ?? entrega.token;
   await enviarEmail({
     para: emails,
     assunto: `Material pronto: ${entrega.titulo}`,
     html: modeloEmail("Seu material está pronto", `"${entrega.titulo}" já está disponível para ver e baixar.`, {
       rotulo: "Ver e baixar as fotos",
-      url: `${urlDoSistema()}/e/${entrega.token}`,
+      url: `${urlDoSistema()}/e/${token}`,
     }),
   });
   await supabase.from("atividades").insert({ cliente_id: entrega.cliente_id, tipo: "email", descricao: `Aviso de entrega enviado: ${entrega.titulo}`, concluida_em: new Date().toISOString() });
   return { ok: `Aviso enviado para ${emails.length} contato(s).` };
+}
+
+/** Gera um link público novo (o anterior para de abrir) válido por mais 90 dias. */
+export async function renovarLinkPublico(tabela: "entregas" | "relatorios", id: string): Promise<{ ok?: string; erro?: string }> {
+  await exigirEquipe();
+  if (tabela !== "entregas" && tabela !== "relatorios") return { erro: "Inválido." };
+  const supabase = await createClient();
+  const { data } = await supabase.from(tabela).select("cliente_id").eq("id", id).maybeSingle();
+  if (!data) return { erro: "Não encontrado." };
+  await garantirLinkValido(supabase, tabela, id, true);
+  revalidarCliente(data.cliente_id as string);
+  return { ok: "Novo link gerado. O anterior não abre mais." };
 }
 
 export async function excluirArquivoEntrega(id: string) {

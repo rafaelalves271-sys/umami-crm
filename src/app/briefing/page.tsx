@@ -4,6 +4,7 @@ import { BRIEFINGS } from "@/lib/briefings";
 import { CamposBriefing } from "@/components/Briefing";
 import { FormPublico } from "./FormPublico";
 import { carimboInicio } from "./protecao";
+import Link from "next/link";
 
 export const metadata: Metadata = { title: "Briefing de foto e vídeo · Umami", robots: { index: false, follow: false } };
 
@@ -42,8 +43,21 @@ export default async function BriefingPublico({ searchParams }: PageProps<"/brie
             </div>
           </fieldset>
           <CamposBriefing def={def} />
+          <fieldset className="cartao space-y-3 p-4 text-sm">
+            <legend className="sr-only">Privacidade</legend>
+            <p>
+              Usamos os seus dados para preparar e combinar a sessão de fotos e vídeos e falar com você sobre ela pelo WhatsApp ou e-mail.
+              Eles ficam guardados no nosso CRM e não são vendidos nem repassados para outras empresas fazerem propaganda.
+              Saiba mais e veja seus direitos na nossa{" "}
+              <Link className="font-bold text-vermelho underline" href="/privacidade" target="_blank">Política de Privacidade</Link>.
+            </p>
+            <label className="flex items-start gap-2">
+              <input type="checkbox" name="consentimento_marketing" value="sim" className="mt-1" />
+              <span>Quero receber novidades, dicas e ofertas da Umami por WhatsApp e e-mail (opcional; dá para cancelar quando quiser).</span>
+            </label>
+          </fieldset>
         </FormPublico>
-        <p className="mt-6 text-center text-xs text-cinza">Umami Estúdio Criativo · Fotografia, vídeo e marketing para restaurantes</p>
+        <p className="mt-6 text-center text-xs text-cinza">Umami Estúdio Criativo · Fotografia, vídeo e marketing para restaurantes · <Link className="underline" href="/privacidade">Privacidade</Link></p>
       </div>
     </main>
   );

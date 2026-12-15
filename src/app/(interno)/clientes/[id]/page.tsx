@@ -7,7 +7,10 @@ import { listarEquipe } from "@/lib/dados";
 import { formatarData, formatarMoeda, lerMes, STATUS_CLIENTE, TIPOS_ATIVIDADE, TIPOS_RESTAURANTE } from "@/lib/rotulos";
 import type { Atividade, Cliente, Contato, Contrato } from "@/lib/tipos";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
-import { atualizarCliente, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
+import { atualizarCliente, editarContato, registrarAtividade, salvarContato, salvarContrato } from "../../actions";
+import { Dialogo } from "@/components/Dialogo";
+import { PRAZOS } from "@/lib/privacidade";
+import { BotaoAnonimizarCliente } from "./BotaoAnonimizarCliente";
 import { BotaoConcluir } from "../../hoje/BotaoConcluir";
 import { BotaoExcluirContato } from "./BotaoExcluirContato";
 import { BotaoAtivoCliente } from "./BotaoAtivoCliente";
@@ -28,6 +31,7 @@ const ABAS = [
   { id: "dados", nome: "Dados" },
   { id: "contatos", nome: "Contatos" },
   { id: "contrato", nome: "Contrato", admin: true },
+  { id: "privacidade", nome: "Privacidade", admin: true },
 ];
 
 export default async function FichaCliente({ params, searchParams }: PageProps<"/clientes/[id]">) {
@@ -105,6 +109,7 @@ export default async function FichaCliente({ params, searchParams }: PageProps<"
       )}
       {aba === "contatos" && <AbaContatos clienteId={c.id} />}
       {aba === "contrato" && admin && <AbaContrato clienteId={c.id} />}
+      {aba === "privacidade" && admin && <AbaPrivacidade cliente={c} />}
       {aba === "conteudo" && <AbaConteudo clienteId={c.id} mes={lerMes(sp.mes)} />}
       {aba === "entregas" && <AbaEntregas clienteId={c.id} />}
       {aba === "relatorios" && <AbaRelatorios clienteId={c.id} />}
@@ -205,7 +210,19 @@ async function AbaContatos({ clienteId }: { clienteId: string }) {
               </p>
               {ct.email && comLogin.has(ct.email.toLowerCase()) && <span className="selo mt-2 bg-verde/20">Tem login na área do cliente</span>}
             </div>
-            <BotaoExcluirContato id={ct.id} clienteId={clienteId} nome={ct.nome} />
+            <span className="flex shrink-0 items-center gap-3">
+              <Dialogo botao="Editar" titulo={`Editar ${ct.nome}`} classeBotao="text-sm text-cinza underline hover:text-preto">
+                <FormAcao acao={editarContato} limparAoSalvar={false} fecharDialogo>
+                  <input type="hidden" name="id" value={ct.id} />
+                  <input type="hidden" name="cliente_id" value={clienteId} />
+                  <Campo nome="nome" rotulo="Nome" padrao={ct.nome} obrigatorio />
+                  <Campo nome="cargo" rotulo="Cargo" padrao={ct.cargo} />
+                  <Campo nome="whatsapp" rotulo="WhatsApp" tipo="tel" padrao={ct.whatsapp} />
+                  <Campo nome="email" rotulo="E-mail" tipo="email" padrao={ct.email} />
+                </FormAcao>
+              </Dialogo>
+              <BotaoExcluirContato id={ct.id} clienteId={clienteId} nome={ct.nome} />
+            </span>
           </li>
         ))}
       </ul>
@@ -266,6 +283,53 @@ async function AbaContrato({ clienteId }: { clienteId: string }) {
           <label className="flex items-center gap-2 text-sm"><input type="checkbox" name="ativo" defaultChecked={atual ? atual.ativo : true} /> Contrato ativo</label>
         </FormAcao>
       </aside>
+    </div>
+  );
+}
+
+/** LGPD: exportar os dados do cliente, ver prazos de guarda e anonimizar. Só administrador. */
+function AbaPrivacidade({ cliente }: { cliente: Cliente }) {
+  const inativo = cliente.status === "encerrado";
+  const limite = cliente.encerrado_em
+    ? new Date(new Date(cliente.encerrado_em).getTime() + PRAZOS.clienteInativoAnos * 365.25 * 86400000).toISOString()
+    : null;
+  return (
+    <div className="space-y-4">
+      <section className="cartao space-y-2 p-4">
+        <h2 className="font-extrabold">Exportar dados (pedido do titular)</h2>
+        <p className="text-sm text-cinza">
+          Baixa um arquivo com tudo o que o CRM guarda sobre este cliente: dados, contatos, logins, contratos, pagamentos, propostas,
+          briefings, pedidos, posts, entregas e relatórios. Use para responder a um pedido de acesso ou de portabilidade.
+          A exportação fica registrada no log de auditoria.
+        </p>
+        <a className="btn-secundario inline-block" href={`/clientes/${cliente.id}/exportar`}>Baixar dados (JSON)</a>
+      </section>
+      <section className="cartao space-y-2 p-4">
+        <h2 className="font-extrabold">Correção</h2>
+        <p className="text-sm text-cinza">
+          Para corrigir dados, edite nas abas Dados e Contatos. Logins da área do cliente são corrigidos em Configurações.
+          Toda alteração fica registrada no log de auditoria.
+        </p>
+      </section>
+      <section className="cartao space-y-2 p-4">
+        <h2 className="font-extrabold">Prazo de guarda e anonimização</h2>
+        {cliente.anonimizado_em ? (
+          <p className="text-sm">Este cliente foi anonimizado em {formatarData(cliente.anonimizado_em)}.</p>
+        ) : (
+          <>
+            <p className="text-sm text-cinza">
+              Clientes inativos há mais de {PRAZOS.clienteInativoAnos} anos são anonimizados automaticamente: contatos, logins, linha do tempo,
+              conteúdo e arquivos são apagados; contrato e pagamentos ficam, sem o nome, para fins fiscais.
+            </p>
+            {inativo && limite && <p className="text-sm">Inativo desde {formatarData(cliente.encerrado_em)}. Anonimização automática a partir de {formatarData(limite)}.</p>}
+            {inativo ? (
+              <BotaoAnonimizarCliente id={cliente.id} nome={cliente.nome} />
+            ) : (
+              <p className="text-sm">Para anonimizar agora (por exemplo, a pedido do titular), primeiro desative o cliente no botão ao lado do nome.</p>
+            )}
+          </>
+        )}
+      </section>
     </div>
   );
 }

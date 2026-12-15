@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { exigirAdmin } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { Campo, FormAcao, Selecao } from "@/components/FormAcao";
@@ -24,7 +25,10 @@ export default async function Configuracoes() {
 
   return (
     <div className="mx-auto max-w-4xl">
-      <h1 className="mb-6 text-2xl font-extrabold">Configurações</h1>
+      <div className="mb-6 flex flex-wrap items-baseline justify-between gap-3">
+        <h1 className="text-2xl font-extrabold">Configurações</h1>
+        <Link className="btn-secundario" href="/configuracoes/privacidade">Privacidade (LGPD)</Link>
+      </div>
       <div className="grid gap-6 md:grid-cols-[1fr_320px]">
         <section>
           <h2 className="mb-2 text-sm font-extrabold tracking-wide text-cinza uppercase">Usuários</h2>
