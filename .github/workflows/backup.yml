@@ -1,0 +1,108 @@
+# Backup automático do CRM: banco de dados, arquivos do Storage e código do site.
+# Roda todo dia às 03h (horário de Brasília) e pode ser disparado à mão em Actions > Backup > Run workflow.
+# O resultado fica em Actions > Backup > (execução) > Artifacts, como um .7z protegido por senha.
+#
+# Segredos necessários (Settings > Secrets and variables > Actions):
+#   SUPABASE_DB_URL            string de conexão "Session pooler" do Supabase (com a senha do banco)
+#   SUPABASE_URL               https://<projeto>.supabase.co
+#   SUPABASE_SERVICE_ROLE_KEY  chave secret / service_role
+#   BACKUP_PASSWORD            senha para abrir o arquivo de backup
+#
+# O repositório é público: o arquivo é criptografado (AES-256, nomes inclusos) e o log
+# não mostra dados. Sem a BACKUP_PASSWORD ninguém abre o backup.
+name: Backup
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Conferir segredos
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          faltando=""
+          for nome in SUPABASE_DB_URL SUPABASE_URL SUPABASE_SERVICE_ROLE_KEY BACKUP_PASSWORD; do
+            [ -z "${!nome}" ] && faltando="$faltando $nome"
+          done
+          if [ -n "$faltando" ]; then
+            echo "::error::Cadastre em Settings > Secrets and variables > Actions:$faltando"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: latest
+
+      - name: Preparar pasta
+        run: |
+          echo "PASTA=backup-umami-$(TZ=America/Sao_Paulo date +%Y-%m-%d_%Hh%M)" >> "$GITHUB_ENV"
+
+      - name: Banco de dados (estrutura, dados e perfis)
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+        run: |
+          mkdir -p "$PASTA/banco"
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$PASTA/banco/1_roles.sql" --role-only
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$PASTA/banco/2_schema.sql"
+          # Inclui as contas de login (auth.users) e o registro dos arquivos do Storage.
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f "$PASTA/banco/3_dados.sql" --use-copy --data-only \
+            -x "storage.buckets_vectors" -x "storage.vector_indexes"
+          ls -la "$PASTA/banco"
+
+      - name: Arquivos do Storage (artes, entregas, relatórios)
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          npm ci --ignore-scripts --no-audit --no-fund
+          node scripts/backup-storage.mjs "$PASTA/storage"
+
+      - name: Código do site
+        run: |
+          git archive --format=zip -o "$PASTA/codigo-site.zip" HEAD
+          echo "Commit: $GITHUB_SHA" > "$PASTA/LEIA-ME.txt"
+          cat >> "$PASTA/LEIA-ME.txt" <<'TXT'
+
+          Backup do CRM da Umami
+          - banco/       dump do Postgres do Supabase (rodar na ordem 1, 2, 3 num projeto novo)
+          - storage/     arquivos enviados (uma pasta por bucket)
+          - codigo-site.zip  código do site no momento do backup
+          TXT
+
+      - name: Compactar com senha
+        env:
+          BACKUP_PASSWORD: ${{ secrets.BACKUP_PASSWORD }}
+        run: |
+          7z a -t7z -mx=5 -mhe=on -p"$BACKUP_PASSWORD" "$PASTA.7z" "$PASTA" > /dev/null
+          rm -rf "$PASTA"
+          ls -lh "$PASTA.7z"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PASTA }}
+          path: ${{ env.PASTA }}.7z
+          retention-days: 30
+          compression-level: 0

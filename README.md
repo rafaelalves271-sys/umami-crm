@@ -55,6 +55,21 @@ Com uma conta no [Resend](https://resend.com) e o domínio verificado lá, cadas
 4. Configure o Resend (acima): é por e-mail que o aluno recebe o link da área do aluno.
 5. Opcional: para a vitrine num endereço próprio, aponte `cursos.seudominio.com.br` para a Vercel (Settings > Domains) e cadastre `CURSOS_HOST` com esse endereço.
 
+### Backup automático
+
+O GitHub faz um backup completo todo dia às 3h (horário de Brasília), pelo arquivo [`.github/workflows/backup.yml`](.github/workflows/backup.yml): banco de dados (com as contas de login), todos os arquivos do Storage (artes, entregas, relatórios) e o código do site. Cada backup vira um `.7z` protegido por senha e fica guardado por 30 dias em **Actions > Backup > (execução) > Artifacts**.
+
+Para ligar, cadastre em **Settings > Secrets and variables > Actions > New repository secret**:
+
+| Nome | Valor |
+| --- | --- |
+| `SUPABASE_DB_URL` | No Supabase, botão **Connect** no topo > **Session pooler** > copie a URI e troque `[YOUR-PASSWORD]` pela senha do banco |
+| `SUPABASE_URL` | A Project URL (`https://xxxx.supabase.co`) |
+| `SUPABASE_SERVICE_ROLE_KEY` | A mesma chave secret cadastrada na Vercel |
+| `BACKUP_PASSWORD` | Uma senha longa, só para abrir os backups. Guarde-a fora do GitHub |
+
+Como o repositório é público, o arquivo sai sempre criptografado e o log não mostra dados de clientes. Para abrir, use o [7-Zip](https://www.7-zip.org) com a `BACKUP_PASSWORD`. Para restaurar o banco num projeto novo, rode no SQL Editor (ou com `psql`) os arquivos `banco/1_roles.sql`, `2_schema.sql` e `3_dados.sql`, nessa ordem.
+
 ### Rodar no computador
 
 ```bash
