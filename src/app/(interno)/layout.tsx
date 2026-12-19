@@ -21,6 +21,7 @@ export default async function LayoutInterno({ children }: LayoutProps<"/">) {
           <NavLink href="/clientes">Clientes</NavLink>
           {usuario.perfil === "admin" && <NavLink href="/pagamentos">Pagamentos</NavLink>}
           {usuario.perfil === "admin" && <NavLink href="/financeiro">Financeiro</NavLink>}
+          {usuario.perfil === "admin" && <NavLink href="/escola">Cursos</NavLink>}
           {usuario.perfil === "admin" && <NavLink href="/configuracoes">Configurações</NavLink>}
         </nav>
         <div className="mt-auto hidden px-2 pt-6 text-sm md:block">
