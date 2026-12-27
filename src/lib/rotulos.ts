@@ -71,6 +71,11 @@ export function fimDeHojeIso() {
   return new Date(`${hoje}T23:59:59-03:00`).toISOString();
 }
 
+/** Começo do dia de hoje em São Paulo, em ISO UTC. */
+export function inicioDeHojeIso() {
+  return new Date(`${hojeIsoData()}T00:00:00-03:00`).toISOString();
+}
+
 /** Agora deslocado em N dias, em ISO UTC (negativo = passado). */
 export function diasAPartirDeAgoraIso(dias: number) {
   return new Date(Date.now() + dias * 864e5).toISOString();

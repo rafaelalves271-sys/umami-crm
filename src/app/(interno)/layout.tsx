@@ -14,6 +14,7 @@ export default async function LayoutInterno({ children }: LayoutProps<"/">) {
         </div>
         <nav className="flex gap-1 overflow-x-auto md:flex-col">
           <NavLink href="/hoje">Hoje</NavLink>
+          <NavLink href="/tarefas">Tarefas</NavLink>
           {usuario.perfil === "admin" && <NavLink href="/painel">Painel</NavLink>}
           <NavLink href="/funil">Funil</NavLink>
           <NavLink href="/propostas">Propostas</NavLink>

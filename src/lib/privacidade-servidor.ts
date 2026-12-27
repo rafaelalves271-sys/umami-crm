@@ -46,6 +46,9 @@ export async function anonimizarCliente(supabase: SupabaseClient, admin: Supabas
   const { data: logins } = await admin.from("profiles").select("id").eq("cliente_id", clienteId).eq("perfil", "cliente");
   const { error } = await supabase.rpc("anonimizar_cliente", { p_cliente_id: clienteId });
   if (error) return { erro: error.message.includes("function") ? "Falta rodar o SQL lgpd.sql no Supabase." : "Não foi possível anonimizar." };
+  const { error: erroTarefas } = await admin.from("tarefas_dia").delete().eq("cliente_id", clienteId);
+  // PGRST205 = tabela ainda não criada (falta rodar tarefas_dia.sql): não há tarefa para apagar
+  if (erroTarefas && erroTarefas.code !== "PGRST205") console.error("Tarefas do cliente não apagadas na anonimização:", erroTarefas.message);
   for (const l of logins ?? []) await admin.auth.admin.deleteUser(l.id as string);
   await apagarArquivosDoCliente(admin, clienteId);
   return {};
@@ -56,7 +59,7 @@ const semToken = (linhas: Record<string, unknown>[] | null) =>
 
 /** Todos os dados de um cliente, para entregar ao titular (LGPD, art. 18, II e V). */
 export async function exportarDadosCliente(admin: SupabaseClient, clienteId: string, incluirInterno = true) {
-  const [cliente, contatos, contratos, leads, atividades, posts, relatorios, entregas, briefings, solicitacoes, propostas, pagamentos, logins] =
+  const [cliente, contatos, contratos, leads, atividades, posts, relatorios, entregas, briefings, solicitacoes, propostas, pagamentos, logins, tarefasDia] =
     await Promise.all([
       admin.from("clientes").select("*").eq("id", clienteId).maybeSingle(),
       admin.from("contatos").select("*").eq("cliente_id", clienteId),
@@ -71,6 +74,7 @@ export async function exportarDadosCliente(admin: SupabaseClient, clienteId: str
       admin.from("propostas").select("*, itens:proposta_itens(*)").eq("cliente_id", clienteId),
       admin.from("pagamentos_clientes").select("*").eq("cliente_id", clienteId),
       admin.from("profiles").select("id, nome, email, perfil, created_at").eq("cliente_id", clienteId),
+      admin.from("tarefas_dia").select("*").eq("cliente_id", clienteId).order("data"),
     ]);
   return {
     gerado_em: new Date().toISOString(),
@@ -86,7 +90,7 @@ export async function exportarDadosCliente(admin: SupabaseClient, clienteId: str
     posts: posts.data ?? [],
     entregas: semToken(entregas.data),
     relatorios: semToken(relatorios.data),
-    ...(incluirInterno ? { logins_area_do_cliente: logins.data ?? [], leads: leads.data ?? [], historico: atividades.data ?? [] } : {}),
+    ...(incluirInterno ? { logins_area_do_cliente: logins.data ?? [], leads: leads.data ?? [], historico: atividades.data ?? [], tarefas_dia: tarefasDia.data ?? [] } : {}),
   };
 }
 

@@ -183,6 +183,16 @@ export type Tarefa = {
   concluida_em: string | null;
 };
 
+/** Item da lista livre de tarefas do dia (tela Tarefas). Não confundir com Tarefa, a etapa de produção de um post. */
+export type TarefaDia = {
+  id: string;
+  descricao: string;
+  data: string;
+  responsavel_id: string | null;
+  concluida_em: string | null;
+  cliente: { id: string; nome: string } | null;
+};
+
 export type Recorrencia = "mensal" | "avulso";
 export type StatusProposta = "rascunho" | "enviada" | "visualizada" | "aceita" | "recusada";
 
