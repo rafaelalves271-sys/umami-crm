@@ -27,7 +27,7 @@ export function ItemTarefa({ tarefa, detalhe, editar }: { tarefa: TarefaDia; det
       <div className="min-w-0 flex-1">
         <p className={`font-bold break-words ${feita ? "text-cinza line-through" : ""}`}>{tarefa.descricao}</p>
         <p className="text-sm text-cinza">
-          {tarefa.cliente && <><Link className="underline" href={`/clientes/${tarefa.cliente.id}`}>{tarefa.cliente.nome}</Link> · </>}
+          {tarefa.cliente && <><Link className="underline" href={`/clientes/${tarefa.cliente.id}`}>{tarefa.cliente.nome}</Link>{tarefa.cliente.avulso && " (avulso)"} · </>}
           {detalhe}
         </p>
       </div>

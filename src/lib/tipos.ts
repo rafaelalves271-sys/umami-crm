@@ -190,7 +190,7 @@ export type TarefaDia = {
   data: string;
   responsavel_id: string | null;
   concluida_em: string | null;
-  cliente: { id: string; nome: string } | null;
+  cliente: { id: string; nome: string; avulso: boolean } | null;
 };
 
 export type Recorrencia = "mensal" | "avulso";
