@@ -44,7 +44,11 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
     .limit(50);
   if (filtro !== "todos") qTarefas = qTarefas.eq("responsavel_id", filtro);
 
-  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe, { data: vencidas }, { data: tarefasData }] = await Promise.all([
+  // Tarefas do dia (tela Tarefas): só a contagem das abertas até hoje
+  let qTarefasDia = supabase.from("tarefas_dia").select("id", { count: "exact", head: true }).is("concluida_em", null).lte("data", hojeIsoData());
+  if (filtro !== "todos") qTarefasDia = qTarefasDia.eq("responsavel_id", filtro);
+
+  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe, { data: vencidas }, { data: tarefasData }, { count: tarefasDia }] = await Promise.all([
     q,
     supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
     supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
@@ -56,6 +60,7 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
       .lt("prazo_aprovacao", hojeIsoData())
       .order("prazo_aprovacao"),
     qTarefas,
+    qTarefasDia,
   ]);
   type LinhaTarefa = { id: string; etapa: EtapaProducao; prazo: string | null; responsavel_id: string | null; post: { id: string; titulo: string; cliente_id: string; cliente: { nome: string } | null } | null };
   const tarefas = (tarefasData ?? []) as unknown as LinhaTarefa[];
@@ -92,6 +97,13 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
         <Resumo numero={aprovacoes ?? 0} rotulo="Artes aguardando cliente" />
         <Resumo numero={solicitacoes ?? 0} rotulo="Solicitações abertas" />
       </div>
+
+      {!!tarefasDia && (
+        <Link href={`/tarefas?pessoa=${filtro}`} className="cartao mb-6 flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-marfim-escuro">
+          <span className="font-bold">{tarefasDia === 1 ? "1 tarefa do dia em aberto" : `${tarefasDia} tarefas do dia em aberto`}</span>
+          <span className="text-vermelho underline">Ver tarefas</span>
+        </Link>
+      )}
 
       {(vencidas ?? []).length > 0 && (
         <section className="mb-6">
