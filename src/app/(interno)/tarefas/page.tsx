@@ -4,7 +4,7 @@ import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarEquipe } from "@/lib/dados";
 import { formatarData, hojeIsoData, hojePorExtenso, inicioDeHojeIso } from "@/lib/rotulos";
-import type { TarefaDia } from "@/lib/tipos";
+import type { Cliente, TarefaDia } from "@/lib/tipos";
 import { Dialogo } from "@/components/Dialogo";
 import { FormAcao } from "@/components/FormAcao";
 import { salvarTarefaDia } from "../tarefas-actions";
@@ -13,7 +13,7 @@ import { ItemTarefa } from "./ItemTarefa";
 
 export const metadata: Metadata = { title: "Tarefas" };
 
-const COLUNAS = "id, descricao, data, responsavel_id, concluida_em, cliente:clientes!tarefas_dia_cliente_id_fkey(id, nome)";
+const COLUNAS = "id, descricao, data, responsavel_id, concluida_em, cliente:clientes!tarefas_dia_cliente_id_fkey(id, nome, avulso)";
 
 export default async function Tarefas({ searchParams }: PageProps<"/tarefas">) {
   const usuario = await exigirEquipe();
@@ -29,7 +29,7 @@ export default async function Tarefas({ searchParams }: PageProps<"/tarefas">) {
   const [abertasR, feitasR, clientesR] = await Promise.all([
     qAbertas,
     qFeitas,
-    supabase.from("clientes").select("id, nome").neq("status", "encerrado").order("nome"),
+    supabase.from("clientes").select("*").order("nome"),
   ]);
 
   const erro = abertasR.error ?? feitasR.error;
@@ -51,7 +51,10 @@ export default async function Tarefas({ searchParams }: PageProps<"/tarefas">) {
   const hoje = hojeIsoData();
   const abertas = (abertasR.data ?? []) as unknown as TarefaDia[];
   const feitas = (feitasR.data ?? []) as unknown as TarefaDia[];
-  const clientes = (clientesR.data ?? []) as { id: string; nome: string }[];
+  // Avulsos entram mesmo inativos: ficam desativados entre um trabalho e outro. Mensais, só os não encerrados.
+  const clientes = ((clientesR.data ?? []) as Cliente[])
+    .filter((c) => !c.anonimizado_em && (c.avulso || c.status !== "encerrado"))
+    .map((c) => ({ id: c.id, nome: c.status === "encerrado" ? `${c.nome} (inativo)` : c.nome, avulso: c.avulso }));
   const nomes = Object.fromEntries(equipe.map((e) => [e.id, e.nome]));
   const campos = { hoje, clientes, equipe, responsavelPadrao: filtro === "todos" ? usuario.id : filtro };
 
