@@ -8,7 +8,7 @@ Feito com [Next.js](https://nextjs.org) 16, [Supabase](https://supabase.com) (ba
 
 | Área | Telas |
 | --- | --- |
-| Equipe | Hoje (follow-ups do dia e atrasados), Tarefas (lista livre do dia, com cliente opcional), Funil kanban, Clientes, Ficha do cliente (linha do tempo, dados, contatos, contrato), Configurações (usuários) |
+| Equipe | Hoje (follow-ups do dia e atrasados), Tarefas (lista livre do dia, com cliente opcional), Agenda (sessões de captação do mês), Funil kanban, Clientes, Ficha do cliente (linha do tempo, dados, contatos, contrato), Configurações (usuários) |
 | Acesso | Login com e-mail e senha, recuperação de senha, perfis admin, equipe e cliente |
 | Equipe (conteúdo) | Calendário de produção, posts com envio de artes e histórico de versões, relatórios mensais em PDF, solicitações |
 | Administrador | Painel, Financeiro com abas Empresa e Pessoal (despesas de pessoa física, visíveis só para o próprio administrador) (gastos mensais por categoria, comparativo entre meses, gastos fixos, planilha do mês para baixar) |
@@ -22,7 +22,7 @@ As regras de acesso ficam no próprio banco (RLS): cada cliente só lê os dados
 ### 1. Supabase
 
 1. Crie um projeto em [supabase.com](https://supabase.com) (região São Paulo, `sa-east-1`).
-2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): um por vez, em ordem de data (`20261209000000_…`, `20261209000001_…`, `20261209000002_…`, `20261209000003_…`, `20261209000004_…`, `20261209000005_…`, `20261209000006_…`, `20261209000007_…`, `20261209000008_…`, `20261209000009_…`, `20261210000000_…`, `20261210000001_…`, `20261210000002_…`, `20261211000000_…`, `20261211000001_…`, `20261211000002_…`, `20261214000000_…`, `20261227000000_…`).
+2. Em **SQL Editor**, cole e rode, na ordem, os arquivos de [`supabase/migrations/`](supabase/migrations/): um por vez, em ordem de data (`20261209000000_…`, `20261209000001_…`, `20261209000002_…`, `20261209000003_…`, `20261209000004_…`, `20261209000005_…`, `20261209000006_…`, `20261209000007_…`, `20261209000008_…`, `20261209000009_…`, `20261210000000_…`, `20261210000001_…`, `20261210000002_…`, `20261211000000_…`, `20261211000001_…`, `20261211000002_…`, `20261214000000_…`, `20261227000000_…`, `20261228000000_…`).
 3. Em **Authentication > Sign In / Providers**, desligue **Allow new users to sign up**. Só o administrador cria contas.
 4. Em **Authentication > URL Configuration**, coloque o endereço do sistema em **Site URL** (por exemplo `https://app.seudominio.com.br`) e adicione `https://app.seudominio.com.br/**` em **Redirect URLs**. O e-mail padrão de recuperação de senha já funciona com isso; o link volta para `/auth/confirmar`, que abre a tela de nova senha.
 5. Opcional: para e-mails com a marca da Umami e sem o limite de envio do Supabase, configure um SMTP próprio (por exemplo Resend) em **Authentication > Emails > SMTP Settings**.

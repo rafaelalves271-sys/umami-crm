@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { listarEquipe } from "@/lib/dados";
+import { listarEquipe, opcoesCliente } from "@/lib/dados";
 import { formatarData, hojeIsoData, hojePorExtenso, inicioDeHojeIso } from "@/lib/rotulos";
 import type { Cliente, TarefaDia } from "@/lib/tipos";
 import { Dialogo } from "@/components/Dialogo";
@@ -51,10 +51,7 @@ export default async function Tarefas({ searchParams }: PageProps<"/tarefas">) {
   const hoje = hojeIsoData();
   const abertas = (abertasR.data ?? []) as unknown as TarefaDia[];
   const feitas = (feitasR.data ?? []) as unknown as TarefaDia[];
-  // Avulsos entram mesmo inativos: ficam desativados entre um trabalho e outro. Mensais, só os não encerrados.
-  const clientes = ((clientesR.data ?? []) as Cliente[])
-    .filter((c) => !c.anonimizado_em && (c.avulso || c.status !== "encerrado"))
-    .map((c) => ({ id: c.id, nome: c.status === "encerrado" ? `${c.nome} (inativo)` : c.nome, avulso: c.avulso }));
+  const clientes = opcoesCliente((clientesR.data ?? []) as Cliente[]);
   const nomes = Object.fromEntries(equipe.map((e) => [e.id, e.nome]));
   const campos = { hoje, clientes, equipe, responsavelPadrao: filtro === "todos" ? usuario.id : filtro };
 

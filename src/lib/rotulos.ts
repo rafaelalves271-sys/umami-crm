@@ -135,6 +135,20 @@ export function limitesMes(mes: string) {
   return { inicio: `${mes}-01`, fim: `${mes}-${String(ultimo).padStart(2, "0")}` };
 }
 
+export const DIAS_SEMANA = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
+
+/** Dias do mês em semanas completas de domingo a sábado; null fora do mês. */
+export function celulasDoMes(mes: string): (string | null)[] {
+  const { inicio, fim } = limitesMes(mes);
+  const primeiroDiaSemana = new Date(`${inicio}T12:00:00Z`).getUTCDay();
+  const celulas: (string | null)[] = [
+    ...Array.from({ length: primeiroDiaSemana }, () => null),
+    ...Array.from({ length: Number(fim.slice(8)) }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`),
+  ];
+  while (celulas.length % 7) celulas.push(null);
+  return celulas;
+}
+
 export function hojeIsoData() {
   return new Date().toLocaleDateString("en-CA", { timeZone: FUSO });
 }

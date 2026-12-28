@@ -193,6 +193,19 @@ export type TarefaDia = {
   cliente: { id: string; nome: string; avulso: boolean } | null;
 };
 
+/** Sessão de captação (tela Agenda). Horários no formato "HH:MM:SS", no fuso de São Paulo. */
+export type Sessao = {
+  id: string;
+  titulo: string | null;
+  data: string;
+  inicio: string | null;
+  fim: string | null;
+  local: string | null;
+  observacoes: string | null;
+  responsavel_id: string | null;
+  cliente: { id: string; nome: string; avulso: boolean } | null;
+};
+
 export type Recorrencia = "mensal" | "avulso";
 export type StatusProposta = "rascunho" | "enviada" | "visualizada" | "aceita" | "recusada";
 
