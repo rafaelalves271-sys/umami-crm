@@ -1,10 +1,8 @@
 import Link from "next/link";
-import { FORMATOS, STATUS_POST, deslocarMes, limitesMes, nomeMes } from "@/lib/rotulos";
+import { celulasDoMes, DIAS_SEMANA, FORMATOS, STATUS_POST, deslocarMes, nomeMes } from "@/lib/rotulos";
 import type { Post } from "@/lib/tipos";
 
 type PostCal = Pick<Post, "id" | "data_publicacao" | "formato" | "titulo" | "status"> & { rotulo?: string };
-
-const DIAS = ["dom", "seg", "ter", "qua", "qui", "sex", "sáb"];
 
 /** Grade mensal de posts. `base` é a URL da página (o mês vai em ?mes=); `linkPost` monta o link de cada post. */
 export function CalendarioMes({
@@ -22,14 +20,7 @@ export function CalendarioMes({
   hoje: string;
   datas?: Record<string, string>;
 }) {
-  const { inicio, fim } = limitesMes(mes);
-  const primeiroDiaSemana = new Date(`${inicio}T12:00:00Z`).getUTCDay();
-  const totalDias = Number(fim.slice(8));
-  const celulas: (string | null)[] = [
-    ...Array.from({ length: primeiroDiaSemana }, () => null),
-    ...Array.from({ length: totalDias }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`),
-  ];
-  while (celulas.length % 7) celulas.push(null);
+  const celulas = celulasDoMes(mes);
   const sep = base.includes("?") ? "&" : "?";
 
   return (
@@ -43,7 +34,7 @@ export function CalendarioMes({
       {/* Grade no computador */}
       <div className="hidden overflow-hidden rounded-2xl border border-linha bg-white md:block">
         <div className="grid grid-cols-7 border-b border-linha text-center text-xs font-bold tracking-wide text-cinza uppercase">
-          {DIAS.map((d) => <div key={d} className="py-2">{d}</div>)}
+          {DIAS_SEMANA.map((d) => <div key={d} className="py-2">{d}</div>)}
         </div>
         <div className="grid grid-cols-7">
           {celulas.map((dia, i) => {
@@ -79,7 +70,7 @@ export function CalendarioMes({
             <Link href={linkPost(p)} className="cartao flex items-center gap-3 p-3">
               <div className="w-10 text-center">
                 <p className="text-lg leading-none font-extrabold">{Number(p.data_publicacao.slice(8))}</p>
-                <p className="text-xs text-cinza">{DIAS[new Date(`${p.data_publicacao}T12:00:00Z`).getUTCDay()]}</p>
+                <p className="text-xs text-cinza">{DIAS_SEMANA[new Date(`${p.data_publicacao}T12:00:00Z`).getUTCDay()]}</p>
               </div>
               <div className="min-w-0 flex-1">
                 <p className="truncate font-bold">{p.rotulo ? `${p.rotulo}: ` : ""}{p.titulo}</p>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useRef } from "react";
+import { startTransition, useActionState, useEffect, useRef } from "react";
 import { Mensagem } from "./Marca";
 
 type Estado = { erro?: string; ok?: string } | undefined;
@@ -13,6 +13,7 @@ export function FormAcao({
   limparAoSalvar = true,
   className = "space-y-3",
   fecharDialogo = false,
+  manterNoErro = false,
 }: {
   acao: (estado: Estado, form: FormData) => Promise<Estado>;
   children: React.ReactNode;
@@ -21,6 +22,8 @@ export function FormAcao({
   className?: string;
   /** Fecha o <dialog> em volta do formulário depois de salvar. */
   fecharDialogo?: boolean;
+  /** Mantém o que foi digitado quando a ação devolve erro (por padrão o React limpa o formulário). */
+  manterNoErro?: boolean;
 }) {
   const [estado, despachar, pendente] = useActionState(acao, undefined);
   const ref = useRef<HTMLFormElement>(null);
@@ -32,7 +35,16 @@ export function FormAcao({
   }, [estado, limparAoSalvar, fecharDialogo]);
 
   return (
-    <form ref={ref} action={despachar} className={className}>
+    <form
+      ref={ref}
+      action={despachar}
+      className={className}
+      onSubmit={manterNoErro ? (e) => {
+        e.preventDefault();
+        const dados = new FormData(e.currentTarget);
+        startTransition(() => despachar(dados));
+      } : undefined}
+    >
       {children}
       <Mensagem estado={estado} />
       <button className="btn-primario" disabled={pendente}>{pendente ? "Salvando…" : botao}</button>

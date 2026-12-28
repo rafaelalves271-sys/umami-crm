@@ -1,10 +1,10 @@
 "use client";
 
 import { useId } from "react";
+import { SelecaoCliente, type OpcaoCliente } from "@/components/SelecaoCliente";
 import type { TarefaDia } from "@/lib/tipos";
 
 type Opcao = { id: string; nome: string };
-type OpcaoCliente = Opcao & { avulso: boolean };
 
 /** Campos usados para adicionar e para editar. Os ids são únicos porque há um formulário por tarefa na página. */
 export function CamposTarefa({
@@ -21,8 +21,6 @@ export function CamposTarefa({
   equipe: Opcao[];
 }) {
   const id = useId();
-  // Mantém na lista o cliente da tarefa mesmo que ele não esteja mais entre as opções
-  const opcoes = tarefa?.cliente && !clientes.some((c) => c.id === tarefa.cliente!.id) ? [tarefa.cliente, ...clientes] : clientes;
   return (
     <>
       {tarefa && <input type="hidden" name="id" value={tarefa.id} />}
@@ -39,20 +37,7 @@ export function CamposTarefa({
         />
       </div>
       <div className="grid gap-3 sm:grid-cols-3">
-        <div>
-          <label className="rotulo" htmlFor={`${id}-cliente`}>Cliente (opcional)</label>
-          <select className="campo" id={`${id}-cliente`} name="cliente_id" defaultValue={tarefa?.cliente?.id ?? ""}>
-            <option value="">Nenhum</option>
-            {[
-              { titulo: "Clientes mensais", itens: opcoes.filter((c) => !c.avulso) },
-              { titulo: "Clientes avulsos", itens: opcoes.filter((c) => c.avulso) },
-            ].map((g) => g.itens.length > 0 && (
-              <optgroup key={g.titulo} label={g.titulo}>
-                {g.itens.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
-              </optgroup>
-            ))}
-          </select>
-        </div>
+        <SelecaoCliente id={`${id}-cliente`} clientes={clientes} atual={tarefa?.cliente} />
         <div>
           <label className="rotulo" htmlFor={`${id}-data`}>Dia</label>
           <input className="campo" id={`${id}-data`} name="data" type="date" required defaultValue={tarefa?.data ?? hoje} />

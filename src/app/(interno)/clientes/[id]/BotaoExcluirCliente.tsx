@@ -18,7 +18,7 @@ export function BotaoExcluirCliente({ id, nome }: { id: string; nome: string }) 
           <ul className="mt-1 list-disc space-y-0.5 pl-5">
             <li>Dados, contatos e linha do tempo</li>
             <li>Contratos</li>
-            <li>Calendário de posts, artes e tarefas</li>
+            <li>Calendário de posts, artes, tarefas e sessões da agenda</li>
             <li>Entregas, relatórios, briefings e solicitações (com os arquivos enviados)</li>
             <li>Os logins deste cliente na área do cliente</li>
             <li>Pagamentos ainda não recebidos (inclusive os atrasados)</li>
