@@ -3,8 +3,8 @@ import Link from "next/link";
 import { exigirEquipe } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { listarEquipe } from "@/lib/dados";
-import { diasAPartirDeAgoraIso, ETAPAS_PRODUCAO, fimDeHojeIso, hojeIsoData, hojePorExtenso, formatarData, TIPOS_ATIVIDADE } from "@/lib/rotulos";
-import type { EtapaProducao, TipoAtividade } from "@/lib/tipos";
+import { diasAPartirDeAgoraIso, ETAPAS_PRODUCAO, fimDeHojeIso, hojeIsoData, hojePorExtenso, formatarData, STATUS_SOLICITACAO, TIPOS_ATIVIDADE } from "@/lib/rotulos";
+import type { EtapaProducao, StatusSolicitacao, TipoAtividade } from "@/lib/tipos";
 import { BotaoConcluir } from "./BotaoConcluir";
 import { CheckTarefa } from "./CheckTarefa";
 
@@ -48,9 +48,13 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
   let qTarefasDia = supabase.from("tarefas_dia").select("id", { count: "exact", head: true }).is("concluida_em", null).lte("data", hojeIsoData());
   if (filtro !== "todos") qTarefasDia = qTarefasDia.eq("responsavel_id", filtro);
 
-  const [{ data }, { count: solicitacoes }, { count: aprovacoes }, equipe, { data: vencidas }, { data: tarefasData }, { count: tarefasDia }] = await Promise.all([
+  const [{ data }, { data: solicitacoesData }, { count: aprovacoes }, equipe, { data: vencidas }, { data: tarefasData }, { count: tarefasDia }] = await Promise.all([
     q,
-    supabase.from("solicitacoes").select("id", { count: "exact", head: true }).neq("status", "concluida"),
+    supabase
+      .from("solicitacoes")
+      .select("id, titulo, cliente_id, status, created_at, cliente:clientes!solicitacoes_cliente_id_fkey(nome)")
+      .neq("status", "concluida")
+      .order("created_at"),
     supabase.from("posts").select("id", { count: "exact", head: true }).eq("status", "aguardando_aprovacao"),
     listarEquipe(),
     supabase
@@ -64,6 +68,8 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
   ]);
   type LinhaTarefa = { id: string; etapa: EtapaProducao; prazo: string | null; responsavel_id: string | null; post: { id: string; titulo: string; cliente_id: string; cliente: { nome: string } | null } | null };
   const tarefas = (tarefasData ?? []) as unknown as LinhaTarefa[];
+  type LinhaSolicitacao = { id: string; titulo: string; cliente_id: string; status: StatusSolicitacao; created_at: string; cliente: { nome: string } | null };
+  const solicitacoes = (solicitacoesData ?? []) as unknown as LinhaSolicitacao[];
   const hojeData = hojeIsoData();
   const itens = (data ?? []) as unknown as Item[];
 
@@ -95,7 +101,7 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
         <Resumo numero={atrasados.length} rotulo="Atrasados" destaque={atrasados.length > 0} />
         <Resumo numero={hoje.length} rotulo="Para hoje" />
         <Resumo numero={aprovacoes ?? 0} rotulo="Artes aguardando cliente" />
-        <Resumo numero={solicitacoes ?? 0} rotulo="Solicitações abertas" />
+        <Resumo numero={solicitacoes.length} rotulo="Solicitações abertas" href={solicitacoes.length > 0 ? "#solicitacoes" : undefined} />
       </div>
 
       {!!tarefasDia && (
@@ -113,6 +119,22 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
               <li key={p.id} className="px-4 py-3">
                 <Link className="font-bold hover:underline" href={`/clientes/${p.cliente_id}/posts/${p.id}`}>{p.titulo}</Link>
                 <p className="text-sm text-cinza">{p.cliente?.nome} · prazo era {formatarData(p.prazo_aprovacao)}</p>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {solicitacoes.length > 0 && (
+        <section id="solicitacoes" className="mb-6 scroll-mt-4">
+          <h2 className="mb-2 text-sm font-extrabold tracking-wide text-cinza uppercase">Solicitações abertas</h2>
+          <ul className="divide-y divide-linha overflow-hidden rounded-2xl border border-linha bg-white">
+            {solicitacoes.map((s) => (
+              <li key={s.id}>
+                <Link href={`/clientes/${s.cliente_id}?aba=solicitacoes`} className="block px-4 py-3 hover:bg-marfim/50">
+                  <p className="font-bold">{s.titulo}</p>
+                  <p className="text-sm text-cinza">{s.cliente?.nome} · {STATUS_SOLICITACAO[s.status]} · aberta em {formatarData(s.created_at)}</p>
+                </Link>
               </li>
             ))}
           </ul>
@@ -151,13 +173,15 @@ export default async function Hoje({ searchParams }: PageProps<"/hoje">) {
   );
 }
 
-function Resumo({ numero, rotulo, destaque }: { numero: number; rotulo: string; destaque?: boolean }) {
-  return (
-    <div className={`cartao p-4 ${destaque ? "border-vermelho" : ""}`}>
+function Resumo({ numero, rotulo, destaque, href }: { numero: number; rotulo: string; destaque?: boolean; href?: string }) {
+  const conteudo = (
+    <>
       <p className={`text-3xl font-extrabold ${destaque ? "text-vermelho" : ""}`}>{numero}</p>
       <p className="text-sm text-cinza">{rotulo}</p>
-    </div>
+    </>
   );
+  const classe = `cartao block p-4 ${destaque ? "border-vermelho" : ""}`;
+  return href ? <a href={href} className={`${classe} hover:bg-marfim-escuro`}>{conteudo}</a> : <div className={classe}>{conteudo}</div>;
 }
 
 function Lista({ titulo, itens, nomes, vazio, alerta }: { titulo: string; itens: Item[]; nomes: Record<string, string>; vazio: string; alerta?: boolean }) {
