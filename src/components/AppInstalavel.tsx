@@ -18,6 +18,9 @@ export function AppInstalavel() {
       navigator.serviceWorker.register("/sw.js", { scope: "/", updateViaCache: "none" }).catch(() => {});
     }
 
+    // A vitrine de cursos é um site público: não oferece instalar o app do CRM
+    if (document.querySelector("[data-vitrine-cursos]")) return;
+
     const instalado =
       window.matchMedia("(display-mode: standalone)").matches ||
       (navigator as Navigator & { standalone?: boolean }).standalone === true;
